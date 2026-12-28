@@ -1,0 +1,4363 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menyelami Samudra — Museum Laut Digital</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Import Map Three.js Terbaru (Mendukung GLB + Meshopt) -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <style>
+      :root {
+        --bg-color: #021d38;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: var(--bg-color);
+        color: #e2e8f0;
+        margin: 0;
+        overflow-x: hidden;
+        transition: background-color 0.2s ease-out;
+      }
+
+      h1,
+      h2,
+      h3,
+      .font-display {
+        font-family: "Space Grotesk", sans-serif;
+      }
+
+      .glass {
+        background: rgba(6, 24, 44, 0.55);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(148, 197, 255, 0.16);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+      }
+
+      .glass-strong {
+        background: rgba(4, 15, 29, 0.82);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(148, 197, 255, 0.22);
+      }
+
+      #god-rays {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 1;
+        overflow: hidden;
+        transition: opacity 0.2s ease;
+      }
+
+      .ray {
+        position: absolute;
+        top: -10%;
+        width: 18vw;
+        height: 120vh;
+        background: linear-gradient(
+          180deg,
+          rgba(186, 230, 253, 0.22) 0%,
+          rgba(56, 189, 248, 0.06) 55%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        transform-origin: top center;
+        filter: blur(18px);
+        animation: sway 14s ease-in-out infinite alternate;
+      }
+
+      .ray:nth-child(1) {
+        left: 5%;
+        transform: rotate(12deg);
+        animation-duration: 12s;
+      }
+      .ray:nth-child(2) {
+        left: 28%;
+        width: 22vw;
+        transform: rotate(4deg);
+        animation-duration: 16s;
+        animation-delay: -3s;
+      }
+      .ray:nth-child(3) {
+        left: 58%;
+        width: 16vw;
+        transform: rotate(-6deg);
+        animation-duration: 13s;
+        animation-delay: -5s;
+      }
+      .ray:nth-child(4) {
+        left: 82%;
+        width: 20vw;
+        transform: rotate(-14deg);
+        animation-duration: 18s;
+        animation-delay: -2s;
+      }
+
+      @keyframes sway {
+        0% {
+          transform: rotate(8deg) scaleX(0.9);
+          opacity: 0.7;
+        }
+        100% {
+          transform: rotate(-8deg) scaleX(1.15);
+          opacity: 1;
+        }
+      }
+
+      #ocean-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .hotspot-3d {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        pointer-events: auto;
+        z-index: 20;
+        transition:
+          opacity 0.2s ease,
+          transform 0.2s ease;
+      }
+
+      .hotspot-dot {
+        width: 24px;
+        height: 24px;
+        border-radius: 9999px;
+        background: rgba(56, 189, 248, 0.9);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        animation: pulse-ring 2s infinite;
+      }
+
+      .hotspot-dot:hover {
+        transform: scale(1.2);
+        background: #f0f9ff;
+        color: #0284c7;
+      }
+
+      @keyframes pulse-ring {
+        0% {
+          box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75);
+        }
+        70% {
+          box-shadow: 0 0 0 12px rgba(56, 189, 248, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+        }
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #01060c;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(56, 189, 248, 0.4);
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(56, 189, 248, 0.75);
+      }
+
+      .zone-section {
+        min-height: 70vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        z-index: 2;
+      }
+
+      /* GALLERY 3D SHOWCASE PER ZONA */
+      .zone-3d-wrap {
+        max-width: 1050px;
+        margin: -2rem auto 4rem;
+        padding: 0 1rem;
+        position: relative;
+        z-index: 3;
+      }
+      .zone-3d-card {
+        border-radius: 24px;
+        overflow: hidden;
+        transition:
+          background 0.35s ease,
+          border-color 0.35s ease;
+      }
+      .zone-3d-card.museum-light {
+        background: linear-gradient(
+          180deg,
+          rgba(226, 232, 240, 0.92),
+          rgba(203, 213, 225, 0.88)
+        );
+        border-color: rgba(148, 163, 184, 0.55);
+        color: #0f172a;
+      }
+      .zone-3d-card.museum-light .z3d-title {
+        color: #0f172a;
+      }
+      .zone-3d-card.museum-light .z3d-sub {
+        color: #334155;
+      }
+      .zone-3d-card.museum-light .z3d-ctrl-btn {
+        background: rgba(15, 23, 42, 0.08);
+        border-color: rgba(15, 23, 42, 0.2);
+        color: #0f172a;
+      }
+      .zone-3d-card.museum-light .z3d-ctrl-btn.active {
+        background: #0284c7;
+        color: #ffffff;
+        border-color: #0284c7;
+      }
+      .z3d-ctrl-btn {
+        padding: 0.4rem 0.75rem;
+        border-radius: 10px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border: 1px solid rgba(148, 197, 255, 0.25);
+        background: rgba(15, 23, 42, 0.65);
+        color: #e2e8f0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .z3d-ctrl-btn:hover {
+        border-color: rgba(56, 189, 248, 0.6);
+      }
+      .z3d-ctrl-btn.active {
+        background: linear-gradient(135deg, #0284c7, #0d9488);
+        border-color: transparent;
+        color: #fff;
+      }
+      .z3d-carousel-btn {
+        padding: 0.45rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid rgba(148, 197, 255, 0.22);
+        background: rgba(15, 23, 42, 0.55);
+        color: #cbd5e1;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+      }
+      .z3d-carousel-btn:hover {
+        border-color: rgba(56, 189, 248, 0.6);
+        color: #fff;
+      }
+      .z3d-carousel-btn.active {
+        background: #0ea5e9;
+        color: #020617;
+        border-color: transparent;
+      }
+
+      /* GALERI TERUMBU KARANG */
+      .reef-section {
+        max-width: 1200px;
+        margin: 4rem auto;
+        padding: 2rem 1.5rem;
+        position: relative;
+        z-index: 2;
+      }
+      .reef-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+      .reef-badge {
+        display: inline-block;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: rgba(14, 165, 233, 0.15);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #7dd3fc;
+        margin-bottom: 0.75rem;
+      }
+      .reef-header h2 {
+        font-size: clamp(1.7rem, 3vw, 2.3rem);
+        color: #f8fafc;
+        margin-bottom: 0.5rem;
+      }
+      .reef-header p {
+        color: #94a3b8;
+        max-width: 650px;
+        margin: 0 auto;
+        line-height: 1.6;
+      }
+      .reef-type-panel {
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 20px;
+        padding: 1.75rem;
+        margin-bottom: 3rem;
+      }
+      .reef-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+        margin-bottom: 1.75rem;
+      }
+      .reef-tab-btn {
+        padding: 0.65rem 1.3rem;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(30, 41, 59, 0.6);
+        color: #cbd5e1;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.25s ease;
+      }
+      .reef-tab-btn:hover {
+        background: rgba(56, 189, 248, 0.15);
+        border-color: rgba(56, 189, 248, 0.45);
+        color: #fff;
+      }
+      .reef-tab-btn.active {
+        background: linear-gradient(135deg, #0284c7, #0d9488);
+        border-color: transparent;
+        color: #ffffff;
+        box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
+      }
+      .reef-type-display {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 2rem;
+        align-items: center;
+      }
+      .reef-diagram-box {
+        background: linear-gradient(
+          180deg,
+          rgba(14, 116, 144, 0.25) 0%,
+          rgba(15, 23, 42, 0.9) 100%
+        );
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 16px;
+        height: 280px;
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .reef-type-info h3 {
+        font-size: 1.4rem;
+        color: #38bdf8;
+        margin-bottom: 0.35rem;
+      }
+      .reef-type-latin {
+        font-size: 0.85rem;
+        font-style: italic;
+        color: #94a3b8;
+        margin-bottom: 1rem;
+        display: block;
+      }
+      .reef-type-info p {
+        color: #e2e8f0;
+        line-height: 1.65;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+      }
+      .reef-meta-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+      }
+      .reef-meta-item {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: 10px;
+        padding: 0.65rem 0.85rem;
+      }
+      .reef-meta-item span {
+        display: block;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .reef-meta-item strong {
+        font-size: 0.88rem;
+        color: #f1f5f9;
+      }
+      .growth-title {
+        font-size: 1.35rem;
+        color: #f8fafc;
+        margin-bottom: 1.25rem;
+        text-align: center;
+      }
+      .growth-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 1.25rem;
+      }
+      .growth-card {
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 16px;
+        padding: 1.25rem;
+        transition:
+          transform 0.25s ease,
+          border-color 0.25s ease,
+          box-shadow 0.25s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .growth-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(56, 189, 248, 0.5);
+        box-shadow: 0 10px 25px rgba(2, 132, 199, 0.2);
+      }
+      .growth-card h4 {
+        font-size: 1.05rem;
+        color: #f8fafc;
+        margin: 0;
+      }
+      .growth-en {
+        font-size: 0.78rem;
+        color: #38bdf8;
+        font-weight: 500;
+      }
+      .growth-card p {
+        font-size: 0.85rem;
+        color: #cbd5e1;
+        line-height: 1.5;
+        margin: 0;
+      }
+      .growth-tag {
+        margin-top: auto;
+        align-self: flex-start;
+        font-size: 0.72rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(20, 184, 166, 0.15);
+        border: 1px solid rgba(45, 212, 191, 0.35);
+        color: #5eead4;
+      }
+
+      /* JARING MAKANAN */
+      .foodweb-section {
+        max-width: 1200px;
+        margin: 5rem auto;
+        padding: 2rem 1.5rem;
+        position: relative;
+        z-index: 2;
+      }
+      .foodweb-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+      .foodweb-badge {
+        display: inline-block;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #6ee7b7;
+        margin-bottom: 0.75rem;
+      }
+      .foodweb-header h2 {
+        font-size: clamp(1.7rem, 3vw, 2.3rem);
+        color: #f8fafc;
+        margin-bottom: 0.5rem;
+      }
+      .foodweb-header p {
+        color: #94a3b8;
+        max-width: 650px;
+        margin: 0 auto;
+        line-height: 1.6;
+      }
+      .foodweb-selector {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+        margin-bottom: 2rem;
+      }
+      .fw-pill {
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.65);
+        color: #cbd5e1;
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .fw-pill:hover {
+        border-color: rgba(56, 189, 248, 0.55);
+        color: #fff;
+      }
+      .fw-pill.active {
+        background: linear-gradient(135deg, #0ea5e9, #10b981);
+        border-color: transparent;
+        color: #020617;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+      }
+      .foodweb-board {
+        display: grid;
+        grid-template-columns: 1fr auto 1.2fr auto 1fr;
+        gap: 1rem;
+        align-items: center;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 22px;
+        padding: 1.75rem;
+      }
+      .fw-col-title {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        text-align: center;
+        margin-bottom: 0.85rem;
+        font-weight: 700;
+      }
+      .fw-col-title.prey {
+        color: #6ee7b7;
+      }
+      .fw-col-title.pred {
+        color: #fda4af;
+      }
+      .fw-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .fw-node {
+        background: rgba(30, 41, 59, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        text-align: left;
+        cursor: pointer;
+        transition:
+          transform 0.2s ease,
+          border-color 0.2s ease,
+          background 0.2s ease;
+        width: 100%;
+        color: #f1f5f9;
+      }
+      .fw-node:hover {
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.6);
+        background: rgba(56, 189, 248, 0.14);
+      }
+      .fw-node.prey-node:hover {
+        border-color: rgba(52, 211, 153, 0.65);
+        background: rgba(16, 185, 129, 0.14);
+      }
+      .fw-node.pred-node:hover {
+        border-color: rgba(251, 113, 133, 0.65);
+        background: rgba(244, 63, 94, 0.14);
+      }
+      .fw-node strong {
+        display: block;
+        font-size: 0.9rem;
+      }
+      .fw-node span {
+        display: block;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        margin-top: 2px;
+      }
+      .fw-empty {
+        text-align: center;
+        font-size: 0.82rem;
+        color: #94a3b8;
+        padding: 1rem;
+        border: 1px dashed rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+      }
+      .fw-center {
+        background: linear-gradient(
+          160deg,
+          rgba(14, 165, 233, 0.22),
+          rgba(15, 23, 42, 0.92)
+        );
+        border: 1px solid rgba(56, 189, 248, 0.5);
+        border-radius: 18px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 12px 30px rgba(2, 132, 199, 0.22);
+      }
+      .fw-role-badge {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.2);
+        color: #7dd3fc;
+        margin-bottom: 0.6rem;
+      }
+      .fw-center h3 {
+        font-size: 1.35rem;
+        color: #fff;
+        margin-bottom: 0.2rem;
+      }
+      .fw-center .fw-latin {
+        font-size: 0.8rem;
+        font-style: italic;
+        color: #7dd3fc;
+        display: block;
+        margin-bottom: 0.75rem;
+      }
+      .fw-center p {
+        font-size: 0.86rem;
+        color: #cbd5e1;
+        line-height: 1.55;
+      }
+      .fw-arrow {
+        font-size: 1.5rem;
+        color: #38bdf8;
+        font-weight: 700;
+        text-align: center;
+        user-select: none;
+      }
+
+      /* PRESSURE SIMULATOR */
+      .pressure-sim-section {
+        max-width: 1000px;
+        margin: 4rem auto;
+        padding: 2rem 1.5rem;
+        position: relative;
+        z-index: 2;
+      }
+      .sim-obj-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 1.5rem 0;
+      }
+      .sim-obj-btn {
+        padding: 0.55rem 1.1rem;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.7);
+        color: #cbd5e1;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .sim-obj-btn.active {
+        background: linear-gradient(135deg, #0284c7, #6366f1);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+      }
+      .sim-stage {
+        background: linear-gradient(
+          180deg,
+          rgba(14, 116, 144, 0.2),
+          rgba(2, 6, 23, 0.9)
+        );
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 18px;
+        padding: 1.25rem 1rem 1.5rem;
+        min-height: 250px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 1.25rem 0;
+        position: relative;
+        overflow: hidden;
+      }
+      .sim-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+      .sim-metric-box {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 12px;
+        padding: 0.75rem;
+      }
+      .sim-metric-box span {
+        display: block;
+        font-size: 0.7rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .sim-metric-box strong {
+        font-size: 1rem;
+        color: #38bdf8;
+      }
+
+      /* COLOR LAB */
+      .color-lab-section {
+        max-width: 1000px;
+        margin: 4rem auto;
+        padding: 2rem 1.5rem;
+        position: relative;
+        z-index: 2;
+      }
+      .lab-picker-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        margin: 1.5rem 0;
+        padding: 1rem;
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+      }
+      .lab-sample-box {
+        width: 68px;
+        height: 68px;
+        border-radius: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        transition: background-color 0.2s ease;
+      }
+      .color-swatches {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.75rem;
+        margin: 1.5rem 0;
+      }
+      .swatch-card {
+        border-radius: 14px;
+        padding: 1rem 0.5rem;
+        text-align: center;
+        transition:
+          opacity 0.3s ease,
+          filter 0.3s ease,
+          transform 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .swatch-card span {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #fff;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      }
+      .swatch-card small {
+        display: block;
+        font-size: 0.68rem;
+        color: rgba(255, 255, 255, 0.85);
+        margin-top: 2px;
+      }
+
+      .fav-btn {
+        background: rgba(15, 23, 42, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 11px;
+        color: #e2e8f0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .fav-btn.saved {
+        background: rgba(244, 63, 94, 0.25);
+        border-color: rgba(251, 113, 133, 0.6);
+        color: #fda4af;
+      }
+
+      @media (max-width: 900px) {
+        .foodweb-board {
+          grid-template-columns: 1fr;
+        }
+        .fw-arrow {
+          transform: rotate(90deg);
+          margin: 0.25rem 0;
+        }
+      }
+      @media (max-width: 768px) {
+        .reef-type-display {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .sim-metrics {
+          grid-template-columns: 1fr;
+        }
+        .color-swatches {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+    <!-- ===== LOADING SCREEN ===== -->
+    <div
+      id="loading-screen"
+      class="fixed inset-0 z-[9999] bg-slate-950 flex flex-col items-center justify-center transition-opacity duration-700"
+    >
+      <div
+        class="w-14 h-14 rounded-full border-4 border-sky-500/20 border-t-sky-400 animate-spin mb-4"
+      ></div>
+      <h2 class="font-display text-xl font-bold text-white tracking-wide">
+        Menyelami Samudra
+      </h2>
+      <p class="text-xs text-sky-300/80 mt-1">
+        Menyiapkan ruang pamer 3D &amp; ekosistem laut...
+      </p>
+    </div>
+    <canvas id="ocean-canvas"></canvas>
+
+    <div id="god-rays">
+      <div class="ray"></div>
+      <div class="ray"></div>
+      <div class="ray"></div>
+      <div class="ray"></div>
+    </div>
+
+    <!-- HUD TETAP -->
+    <header
+      class="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-3 pointer-events-none"
+    >
+      <div
+        class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2"
+      >
+        <a
+          href="#beranda"
+          class="glass pointer-events-auto px-4 py-2 rounded-2xl flex items-center gap-2.5 hover:bg-sky-900/40 transition"
+        >
+          <span
+            class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-lg"
+          >
+            <svg
+              class="w-5 h-5 text-white"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 3.5-1.5M3 19c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 3.5-1.5M12 3v8m0 0l-3-3m3 3l3-3"
+              />
+            </svg>
+          </span>
+          <div>
+            <p
+              class="font-display font-bold text-sm sm:text-base tracking-tight text-white leading-none"
+            >
+              Menyelami Samudra
+            </p>
+            <p
+              class="text-[10px] text-sky-300/80 uppercase tracking-wider mt-0.5"
+            >
+              Museum Laut Digital • 100 Spesies
+            </p>
+          </div>
+        </a>
+
+        <div
+          class="glass pointer-events-auto px-3 sm:px-5 py-2 rounded-2xl flex items-center gap-3 sm:gap-6 text-xs sm:text-sm"
+        >
+          <div>
+            <span
+              class="block text-[10px] text-sky-300/70 uppercase tracking-wider"
+              >Kedalaman</span
+            >
+            <span
+              id="hud-depth"
+              class="font-display font-bold text-sky-300 tabular-nums"
+              >0 m</span
+            >
+          </div>
+          <div class="h-6 w-px bg-sky-200/20"></div>
+          <div>
+            <span
+              class="block text-[10px] text-sky-300/70 uppercase tracking-wider"
+              >Suhu</span
+            >
+            <span
+              id="hud-temp"
+              class="font-display font-bold text-cyan-200 tabular-nums"
+              >28.0 °C</span
+            >
+          </div>
+          <div class="h-6 w-px bg-sky-200/20"></div>
+          <div>
+            <span
+              class="block text-[10px] text-sky-300/70 uppercase tracking-wider"
+              >Tekanan</span
+            >
+            <span
+              id="hud-pressure"
+              class="font-display font-bold text-indigo-200 tabular-nums"
+              >1.0 atm</span
+            >
+          </div>
+          <div class="hidden md:block h-6 w-px bg-sky-200/20"></div>
+          <div class="hidden md:block">
+            <span
+              class="block text-[10px] text-sky-300/70 uppercase tracking-wider"
+              >Zona Aktif</span
+            >
+            <span id="hud-zone" class="font-display font-semibold text-white"
+              >Epipelagik</span
+            >
+          </div>
+        </div>
+
+        <button
+          id="audio-toggle"
+          class="glass pointer-events-auto px-3.5 py-2.5 rounded-2xl flex items-center gap-2 text-xs font-medium text-sky-100 hover:bg-sky-500/25 transition cursor-pointer"
+        >
+          <svg
+            id="icon-audio-off"
+            class="w-4 h-4 text-sky-300"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+            />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"
+            />
+          </svg>
+          <svg
+            id="icon-audio-on"
+            class="w-4 h-4 text-emerald-300 hidden"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+            />
+          </svg>
+          <span class="hidden sm:inline" id="audio-label">Suara Laut: Off</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigasi Samping -->
+    <nav
+      class="fixed right-4 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col gap-2 glass p-2 rounded-full"
+    >
+      <a
+        href="#zona-epipelagik"
+        class="w-3 h-3 rounded-full bg-sky-300 hover:scale-125 transition"
+        title="Epipelagik (0–200m)"
+      ></a>
+      <a
+        href="#zona-mesopelagik"
+        class="w-3 h-3 rounded-full bg-blue-400 hover:scale-125 transition"
+        title="Mesopelagik (200–1.000m)"
+      ></a>
+      <a
+        href="#zona-batipelagik"
+        class="w-3 h-3 rounded-full bg-indigo-500 hover:scale-125 transition"
+        title="Batipelagik (1.000–4.000m)"
+      ></a>
+      <a
+        href="#zona-abisopelagik"
+        class="w-3 h-3 rounded-full bg-slate-600 hover:scale-125 transition"
+        title="Abisopelagik (4.000–6.000m)"
+      ></a>
+      <a
+        href="#zona-hadalpelagik"
+        class="w-3 h-3 rounded-full bg-slate-900 border border-sky-400/40 hover:scale-125 transition"
+        title="Hadalpelagik (6.000–11.000m)"
+      ></a>
+      <div class="w-3 h-px bg-white/20 my-1"></div>
+      <a
+        href="#ruang-pamer-3d"
+        class="w-3 h-3 rounded-sm bg-emerald-400 hover:scale-125 transition"
+        title="Model 3D Paus Biru"
+      ></a>
+      <a
+        href="#ensiklopedia"
+        class="w-3 h-3 rounded-sm bg-cyan-400 hover:scale-125 transition"
+        title="Ensiklopedia Biota"
+      ></a>
+    </nav>
+
+    <main class="relative z-10">
+      <!-- HERO -->
+      <section
+        id="beranda"
+        class="min-h-screen flex items-center justify-center px-4 pt-24 pb-12 text-center"
+      >
+        <div class="max-w-3xl mx-auto">
+          <div
+            class="inline-flex items-center gap-2 glass px-4 py-1.5 rounded-full text-xs text-sky-200 mb-6"
+          >
+            <span
+              class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+            ></span>
+            Pengalaman Museum Laut Digital Interaktif
+          </div>
+          <h1
+            class="font-display text-4xl sm:text-6xl lg:text-7xl font-bold text-white tracking-tight leading-tight drop-shadow-2xl"
+          >
+            Menyelami
+            <span
+              class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-blue-400"
+              >Samudra</span
+            >
+          </h1>
+          <p
+            class="mt-5 text-base sm:text-lg text-sky-100/85 max-w-2xl mx-auto leading-relaxed"
+          >
+            Turuni lima lapisan kedalaman laut mulai dari zona cahaya matahari
+            hingga palung terdalam bumi. Temui 100 penghuni samudra dan amati
+            anatomi raksasa laut dalam ruang pamer 3D interaktif.
+          </p>
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="#zona-epipelagik"
+              class="px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold shadow-lg shadow-sky-500/30 transition transform hover:-translate-y-0.5"
+            >
+              Mulai Menyelam ↓
+            </a>
+            <a
+              href="#ruang-pamer-3d"
+              class="glass px-6 py-3.5 rounded-2xl text-white font-medium hover:bg-sky-500/20 transition"
+            >
+              Ruang Pamer 3D
+            </a>
+            <a
+              href="#ensiklopedia"
+              class="glass px-6 py-3.5 rounded-2xl text-white font-medium hover:bg-sky-500/20 transition"
+            >
+              100 Biota Laut
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONA 1: EPIPELAGIK -->
+      <section id="zona-epipelagik" class="zone-section px-4 py-16">
+        <div class="max-w-2xl mx-auto w-full">
+          <div class="glass p-8 sm:p-10 rounded-3xl text-center">
+            <span
+              class="inline-block px-3.5 py-1 rounded-full bg-sky-400/20 text-sky-200 text-xs font-semibold mb-4"
+              >ZONA 1 • 0 – 200 METER</span
+            >
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+              Zona Epipelagik
+            </h2>
+            <p class="text-sky-300 text-sm font-medium mt-1">
+              Zona Cahaya Matahari (Sunlight Zone)
+            </p>
+            <p
+              class="mt-4 text-slate-200/90 leading-relaxed text-sm sm:text-base"
+            >
+              Lapisan teratas samudra tempat cahaya matahari menembus sempurna
+              sehingga fotosintesis dapat berlangsung. Fitoplankton menghasilkan
+              sebagian besar oksigen bumi, menjadi fondasi bagi terumbu karang,
+              ikan badut, penyu, pari manta, hingga paus biru.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RUANG PAMER 3D ZONA 1: PENYU HIJAU -->
+      <div id="exhibit-epipelagik" class="zone-3d-wrap"></div>
+
+      <!-- GALERI TERUMBU KARANG (3D INTERAKTIF) -->
+      <section id="galeri-terumbu" class="reef-section">
+        <div class="reef-header">
+          <span class="reef-badge">Ekosistem Zona Epipelagik • 0–50 m</span>
+          <h2>Galeri Terumbu Karang</h2>
+          <p>
+            Jelajahi bagaimana formasi geologi membentuk tiga tipe terumbu
+            karang utama di lautan serta ragam bentuk pertumbuhan karang dalam
+            tampilan 3D interaktif.
+          </p>
+        </div>
+
+        <div class="reef-type-panel">
+          <div class="reef-tabs" role="tablist">
+            <button
+              class="reef-tab-btn active"
+              onclick="showReefType('tepi', this)"
+            >
+              Terumbu Karang Tepi
+            </button>
+            <button
+              class="reef-tab-btn"
+              onclick="showReefType('penghalang', this)"
+            >
+              Terumbu Karang Penghalang
+            </button>
+            <button class="reef-tab-btn" onclick="showReefType('atol', this)">
+              Atol
+            </button>
+          </div>
+
+          <div class="reef-type-display">
+            <div
+              class="reef-diagram-box cursor-grab active:cursor-grabbing"
+              id="reef-diagram-container"
+            ></div>
+            <div class="reef-type-info" id="reef-type-info"></div>
+          </div>
+        </div>
+
+        <!-- 5 Bentuk Pertumbuhan Utama Karang (3D INTERAKTIF) -->
+        <h3 class="growth-title">5 Bentuk Pertumbuhan Utama Karang</h3>
+        <div class="growth-grid">
+          <div class="growth-card">
+            <div
+              class="coral-3d h-32 rounded-xl bg-slate-900/60 overflow-hidden cursor-grab active:cursor-grabbing"
+              data-coral="branching"
+            ></div>
+            <div>
+              <h4>Bercabang</h4>
+              <span class="growth-en">Branching Coral</span>
+            </div>
+            <p>
+              Tumbuh menyerupai ranting pohon dengan cabang ke atas. Sangat
+              cepat tumbuh, namun lebih rentan patah akibat ombak besar.
+            </p>
+            <span class="growth-tag">Contoh: Acropora formosa</span>
+          </div>
+
+          <div class="growth-card">
+            <div
+              class="coral-3d h-32 rounded-xl bg-slate-900/60 overflow-hidden cursor-grab active:cursor-grabbing"
+              data-coral="massive"
+            ></div>
+            <div>
+              <h4>Masif</h4>
+              <span class="growth-en">Massive Coral</span>
+            </div>
+            <p>
+              Berbentuk bulat atau kubah padat seperti batu besar. Tumbuh sangat
+              lambat namun paling tahan terhadap arus kuat dan gelombang.
+            </p>
+            <span class="growth-tag">Contoh: Porites &amp; Favia</span>
+          </div>
+
+          <div class="growth-card">
+            <div
+              class="coral-3d h-32 rounded-xl bg-slate-900/60 overflow-hidden cursor-grab active:cursor-grabbing"
+              data-coral="table"
+            ></div>
+            <div>
+              <h4>Meja</h4>
+              <span class="growth-en">Tabulate Coral</span>
+            </div>
+            <p>
+              Melebar datar secara horizontal dengan satu tangkai penyangga di
+              tengah, memaksimalkan tangkapan sinar matahari di perairan jernih.
+            </p>
+            <span class="growth-tag">Contoh: Acropora hyacinthus</span>
+          </div>
+
+          <div class="growth-card">
+            <div
+              class="coral-3d h-32 rounded-xl bg-slate-900/60 overflow-hidden cursor-grab active:cursor-grabbing"
+              data-coral="foliose"
+            ></div>
+            <div>
+              <h4>Daun</h4>
+              <span class="growth-en">Foliose Coral</span>
+            </div>
+            <p>
+              Tersusun berlapis-lapis tipis menyerupai kelopak bunga atau
+              lembaran daun yang melingkar, menjadi tempat sembunyi favorit ikan
+              kecil.
+            </p>
+            <span class="growth-tag">Contoh: Montipora &amp; Turbinaria</span>
+          </div>
+
+          <div class="growth-card">
+            <div
+              class="coral-3d h-32 rounded-xl bg-slate-900/60 overflow-hidden cursor-grab active:cursor-grabbing"
+              data-coral="mushroom"
+            ></div>
+            <div>
+              <h4>Jamur</h4>
+              <span class="growth-en">Mushroom Coral</span>
+            </div>
+            <p>
+              Berupa satu polip soliter yang lebar dengan alur jari-jari tegas.
+              Uniknya, karang ini tidak menempel kuat di dasar dan bisa
+              berpindah perlahan.
+            </p>
+            <span class="growth-tag">Contoh: Fungia spp.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONA 2: MESOPELAGIK -->
+      <section id="zona-mesopelagik" class="zone-section px-4 py-16">
+        <div class="max-w-2xl mx-auto w-full">
+          <div class="glass p-8 sm:p-10 rounded-3xl text-center">
+            <span
+              class="inline-block px-3.5 py-1 rounded-full bg-blue-500/20 text-blue-200 text-xs font-semibold mb-4"
+              >ZONA 2 • 200 – 1.000 METER</span
+            >
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+              Zona Mesopelagik
+            </h2>
+            <p class="text-blue-300 text-sm font-medium mt-1">
+              Zona Senja (Twilight Zone)
+            </p>
+            <p
+              class="mt-4 text-slate-200/90 leading-relaxed text-sm sm:text-base"
+            >
+              Cahaya matahari mulai sangat redup. Banyak penghuni zona ini
+              menghasilkan cahaya sendiri (bioluminesensi) untuk berkomunikasi,
+              berkamuflase, atau memikat mangsa. Di sinilah cumi-cumi raksasa
+              sering berburu.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RUANG PAMER 3D ZONA 2: CUMI-CUMI RAKSASA -->
+      <div id="exhibit-mesopelagik" class="zone-3d-wrap"></div>
+
+      <!-- ZONA 3: BATIPELAGIK -->
+      <section id="zona-batipelagik" class="zone-section px-4 py-16">
+        <div class="max-w-2xl mx-auto w-full">
+          <div class="glass p-8 sm:p-10 rounded-3xl text-center">
+            <span
+              class="inline-block px-3.5 py-1 rounded-full bg-indigo-500/20 text-indigo-200 text-xs font-semibold mb-4"
+              >ZONA 3 • 1.000 – 4.000 METER</span
+            >
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+              Zona Batipelagik
+            </h2>
+            <p class="text-indigo-300 text-sm font-medium mt-1">
+              Zona Tengah Malam (Midnight Zone)
+            </p>
+            <p
+              class="mt-4 text-slate-200/90 leading-relaxed text-sm sm:text-base"
+            >
+              Kegelapan total menyelimuti zona ini. Satu-satunya sumber cahaya
+              berasal dari organisme bioluminesensi seperti Ikan Angler Laut
+              Dalam (<em>Melanocetus johnsonii</em>).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RUANG PAMER 3D ZONA 3: ANGLERFISH -->
+      <div id="exhibit-batipelagik" class="zone-3d-wrap"></div>
+
+      <!-- ZONA 4: ABISOPELAGIK -->
+      <section id="zona-abisopelagik" class="zone-section px-4 py-16">
+        <div class="max-w-2xl mx-auto w-full">
+          <div class="glass p-8 sm:p-10 rounded-3xl text-center">
+            <span
+              class="inline-block px-3.5 py-1 rounded-full bg-slate-500/30 text-slate-200 text-xs font-semibold mb-4"
+              >ZONA 4 • 4.000 – 6.000 METER</span
+            >
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+              Zona Abisopelagik
+            </h2>
+            <p class="text-slate-300 text-sm font-medium mt-1">
+              Zona Jurang (Abyssal Zone)
+            </p>
+            <p
+              class="mt-4 text-slate-200/90 leading-relaxed text-sm sm:text-base"
+            >
+              Membentang di atas dataran abisal samudra. Air di sini nyaris
+              membeku dengan tekanan ratusan kali lebih kuat dari permukaan.
+              Gurita Dumbo berenang lembut di atas dasar laut gelap.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONA 5: HADALPELAGIK -->
+      <section id="zona-hadalpelagik" class="zone-section px-4 py-16">
+        <div class="max-w-2xl mx-auto w-full">
+          <div
+            class="glass p-8 sm:p-10 rounded-3xl border-slate-700/80 text-center"
+          >
+            <span
+              class="inline-block px-3.5 py-1 rounded-full bg-slate-800 text-sky-300 border border-sky-500/30 text-xs font-semibold mb-4"
+              >ZONA 5 • 6.000 – 11.000 METER</span
+            >
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+              Zona Hadalpelagik
+            </h2>
+            <p class="text-sky-400 text-sm font-medium mt-1">
+              Zona Palung (Trenches / Hadal Zone)
+            </p>
+            <p
+              class="mt-4 text-slate-200/90 leading-relaxed text-sm sm:text-base"
+            >
+              Titik terdalam lautan bumi seperti Palung Mariana (~10.984 m).
+              Tekanan airnya mampu meremukkan kapal selam biasa.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RUANG PAMER 3D ZONA 4/5: KAPAL SELAM RISET -->
+      <div id="exhibit-hadal" class="zone-3d-wrap"></div>
+
+      <!-- RUANG PAMER 3D UTAMA: PAUS BIRU -->
+      <section id="ruang-pamer-3d" class="py-24 px-4 relative z-10">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span
+              class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-3"
+              >RUANG PAMER 3D UTAMA</span
+            >
+            <h2 class="font-display text-3xl sm:text-5xl font-bold text-white">
+              Paus Biru
+              <span class="text-sky-300 font-normal text-xl sm:text-3xl italic"
+                >(Balaenoptera musculus)</span
+              >
+            </h2>
+            <p class="mt-3 text-slate-300 text-sm sm:text-base">
+              Putar dengan klik &amp; seret, perbesar/perkecil dengan scroll.
+              Klik titik informasi biru bercahaya pada tubuh paus untuk
+              mempelajari anatominya.
+            </p>
+          </div>
+
+          <div
+            id="whale-card-wrapper"
+            class="glass-strong rounded-3xl overflow-hidden border border-sky-400/25 shadow-2xl relative transition-colors duration-300"
+          >
+            <div
+              id="three-container"
+              class="w-full h-[460px] sm:h-[540px] relative cursor-grab active:cursor-grabbing"
+            >
+              <div
+                id="hotspots-layer"
+                class="absolute inset-0 pointer-events-none overflow-hidden"
+              ></div>
+
+              <div class="absolute top-4 left-4 flex flex-wrap gap-2 z-30">
+                <button
+                  id="btn-model-textured"
+                  class="glass px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-sky-500/40 border border-sky-400/50 cursor-pointer transition"
+                >
+                  Paus Biru (Tekstur)
+                </button>
+                <button
+                  id="btn-model-skeleton"
+                  class="glass px-3.5 py-2 rounded-xl text-xs font-medium text-sky-200 hover:bg-sky-500/20 cursor-pointer transition"
+                >
+                  Kerangka Paus
+                </button>
+                <button id="btn-whale-scale" class="z3d-ctrl-btn">
+                  👤 Penyelam (±1,7 m)
+                </button>
+                <button id="btn-whale-light" class="z3d-ctrl-btn">
+                  💡 Mode Museum
+                </button>
+              </div>
+
+              <div
+                id="model-status"
+                class="absolute bottom-4 left-4 glass px-3 py-1.5 rounded-xl text-[11px] text-sky-200 pointer-events-none z-20"
+              >
+                Memuat model 3D...
+              </div>
+
+              <button
+                id="reset-camera-btn"
+                class="absolute top-4 right-4 glass px-3.5 py-2 rounded-xl text-xs font-medium text-white hover:bg-sky-500/30 transition cursor-pointer z-30"
+              >
+                Reset Posisi
+              </button>
+
+              <div
+                id="hotspot-info-panel"
+                class="hidden absolute bottom-4 right-4 left-4 sm:left-auto sm:w-80 glass-strong p-4 rounded-2xl border border-sky-400/40 z-30"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span
+                      class="text-[10px] uppercase tracking-wider text-sky-400 font-semibold"
+                      >Anatomi Paus Biru</span
+                    >
+                    <h3
+                      id="hs-title"
+                      class="font-display text-lg font-bold text-white leading-tight"
+                    >
+                      Lubang Sembur
+                    </h3>
+                  </div>
+                  <button
+                    id="close-hs-panel"
+                    class="text-slate-400 hover:text-white p-1 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <p
+                  id="hs-desc"
+                  class="mt-2 text-xs sm:text-sm text-slate-200/90 leading-relaxed"
+                ></p>
+              </div>
+            </div>
+
+            <!-- Carousel Bawah Navigasi Koleksi 3D -->
+            <div
+              class="px-4 py-3 border-t border-white/10 bg-slate-950/60 flex items-center gap-2 overflow-x-auto"
+            >
+              <span
+                class="text-[11px] text-sky-300/80 font-semibold mr-1 shrink-0"
+                >Lompat ke Koleksi 3D:</span
+              >
+              <a href="#exhibit-epipelagik" class="z3d-carousel-btn"
+                >🐢 Penyu Hijau (Epipelagik)</a
+              >
+              <a href="#exhibit-mesopelagik" class="z3d-carousel-btn"
+                >🦑 Cumi Raksasa (Mesopelagik)</a
+              >
+              <a href="#exhibit-batipelagik" class="z3d-carousel-btn"
+                >🐟 Anglerfish (Batipelagik)</a
+              >
+              <a href="#exhibit-hadal" class="z3d-carousel-btn"
+                >🚤 Kapal Selam Riset (Hadal)</a
+              >
+              <a href="#ruang-pamer-3d" class="z3d-carousel-btn active"
+                >🐋 Paus Biru</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- JARING MAKANAN (3D INTERAKTIF) -->
+      <section id="jaring-makanan" class="foodweb-section">
+        <div class="foodweb-header">
+          <span class="foodweb-badge">Rantai Ekologi Laut • Interaktif</span>
+          <h2>Jaring Makanan Samudra</h2>
+          <p>
+            Klik salah satu biota di bawah—atau klik langsung kartu mangsa dan
+            pemangsanya—untuk menelusuri bagaimana energi mengalir di dalam
+            ekosistem laut.
+          </p>
+        </div>
+
+        <div class="foodweb-selector" id="fw-selector"></div>
+
+        <!-- GRAF 3D BERCAHAYA -->
+        <div
+          id="foodweb-3d-wrap"
+          class="w-full h-72 sm:h-80 rounded-2xl mb-5 border border-sky-400/25 bg-slate-950/60 overflow-hidden cursor-grab active:cursor-grabbing relative"
+        >
+          <div
+            class="absolute bottom-2.5 left-3 text-[11px] text-sky-200/80 pointer-events-none z-10"
+          >
+            Seret untuk putar • <span class="text-emerald-300">Hijau</span> =
+            Mangsa • <span class="text-rose-300">Merah</span> = Predator
+          </div>
+        </div>
+
+        <div class="foodweb-board">
+          <div>
+            <div class="fw-col-title prey">◀ Dimangsa / Sumber Energi</div>
+            <div class="fw-list" id="fw-prey-list"></div>
+          </div>
+          <div class="fw-arrow">→</div>
+          <div class="fw-center" id="fw-center-card"></div>
+          <div class="fw-arrow">→</div>
+          <div>
+            <div class="fw-col-title pred">Pemangsa / Predator ▶</div>
+            <div class="fw-list" id="fw-pred-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLOR ABSORPTION LAB -->
+      <section id="color-lab" class="color-lab-section">
+        <div class="glass-strong p-6 sm:p-8 rounded-3xl text-center">
+          <span
+            class="inline-block px-3.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-semibold mb-3"
+          >
+            FISIKA CAHAYA LAUT • REAL-TIME
+          </span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">
+            Color Absorption Lab
+          </h2>
+          <p class="mt-2 text-sm text-slate-300 max-w-xl mx-auto">
+            Pilih warna objek bebas dengan color picker, lalu geser kedalaman
+            untuk melihat warna asli vs warna yang terlihat di bawah laut.
+          </p>
+
+          <div class="lab-picker-wrap">
+            <div class="text-left">
+              <label
+                for="lab-color-picker"
+                class="block text-xs text-sky-200 font-semibold mb-1"
+                >Pilih Warna Objek:</label
+              >
+              <input
+                id="lab-color-picker"
+                type="color"
+                value="#ff3b30"
+                class="w-20 h-10 rounded-lg cursor-pointer bg-transparent border-0"
+              />
+            </div>
+            <div class="text-center">
+              <div
+                id="lab-orig-box"
+                class="lab-sample-box"
+                style="background: #ff3b30"
+              ></div>
+              <small class="text-[11px] text-slate-300 block mt-1"
+                >Warna Asli (0 m)</small
+              >
+            </div>
+            <div class="text-sky-400 font-bold text-xl">→</div>
+            <div class="text-center">
+              <div
+                id="lab-underwater-box"
+                class="lab-sample-box"
+                style="background: #ff3b30"
+              ></div>
+              <small
+                id="lab-underwater-label"
+                class="text-[11px] text-sky-200 block mt-1"
+                >Di Bawah Laut</small
+              >
+            </div>
+          </div>
+
+          <div class="mt-4 max-w-lg mx-auto">
+            <div
+              class="flex justify-between text-xs text-sky-200 mb-2 font-medium"
+            >
+              <span>0 m</span>
+              <span
+                id="lab-depth-label"
+                class="font-display font-bold text-cyan-300 text-sm"
+                >0 m</span
+              >
+              <span>100 m</span>
+            </div>
+            <input
+              id="lab-depth-slider"
+              type="range"
+              min="0"
+              max="100"
+              value="0"
+              class="w-full accent-sky-400 cursor-pointer"
+            />
+          </div>
+
+          <div class="color-swatches">
+            <div class="swatch-card" id="sw-red" style="background: #ef4444">
+              <span>Merah</span><small>~5 m</small>
+            </div>
+            <div class="swatch-card" id="sw-orange" style="background: #f97316">
+              <span>Oranye</span><small>~15 m</small>
+            </div>
+            <div class="swatch-card" id="sw-yellow" style="background: #eab308">
+              <span>Kuning</span><small>~30 m</small>
+            </div>
+            <div class="swatch-card" id="sw-green" style="background: #22c55e">
+              <span>Hijau</span><small>~60 m</small>
+            </div>
+            <div class="swatch-card" id="sw-blue" style="background: #3b82f6">
+              <span>Biru</span><small>Paling jauh</small>
+            </div>
+          </div>
+
+          <p
+            id="lab-status"
+            class="text-xs sm:text-sm text-sky-200/90 mt-2"
+          ></p>
+        </div>
+      </section>
+
+      <!-- DEEP SEA PRESSURE SIMULATOR (3D REALISTIS) -->
+      <section id="pressure-sim" class="pressure-sim-section">
+        <div class="glass-strong p-6 sm:p-8 rounded-3xl text-center">
+          <span
+            class="inline-block px-3.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold mb-3"
+          >
+            SIMULATOR TEKANAN HIDROSTATIK • 0 – 11.000 M
+          </span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">
+            Deep Sea Pressure Simulator
+          </h2>
+          <p class="mt-2 text-sm text-slate-300 max-w-xl mx-auto">
+            Pilih objek uji 3D, putar bebas dengan mouse, dan turunkan kedalaman
+            hingga dasar Palung Mariana untuk melihat efek tekanan air laut.
+          </p>
+
+          <div class="sim-obj-tabs">
+            <button
+              class="sim-obj-btn active"
+              onclick="selectSimObject('styrofoam', this)"
+            >
+              Cangkir Styrofoam
+            </button>
+            <button
+              class="sim-obj-btn"
+              onclick="selectSimObject('bottle', this)"
+            >
+              Botol Kaca
+            </button>
+            <button class="sim-obj-btn" onclick="selectSimObject('sub', this)">
+              Kapal Selam Mini
+            </button>
+          </div>
+
+          <div class="max-w-lg mx-auto">
+            <div
+              class="flex justify-between text-xs text-sky-200 mb-2 font-medium"
+            >
+              <span>0 m (Permukaan)</span>
+              <span
+                id="sim-depth-label"
+                class="font-display font-bold text-indigo-300 text-sm"
+                >0 m</span
+              >
+              <span>11.000 m (Mariana)</span>
+            </div>
+            <input
+              id="sim-depth-slider"
+              type="range"
+              min="0"
+              max="11000"
+              step="100"
+              value="0"
+              class="w-full accent-indigo-400 cursor-pointer"
+            />
+          </div>
+
+          <div class="sim-stage">
+            <div
+              id="pressure-3d-stage"
+              class="w-full h-56 mx-auto cursor-grab active:cursor-grabbing"
+            ></div>
+            <p
+              id="sim-verdict"
+              class="mt-2 text-xs sm:text-sm font-semibold text-sky-200"
+            >
+              Cangkir styrofoam masih berukuran normal.
+            </p>
+          </div>
+
+          <div class="sim-metrics">
+            <div class="sim-metric-box">
+              <span>Tekanan Hidrostatik</span>
+              <strong id="sim-atm">1.0 atm</strong>
+            </div>
+            <div class="sim-metric-box">
+              <span>Setara (Bar)</span>
+              <strong id="sim-bar">1.0 bar</strong>
+            </div>
+            <div class="sim-metric-box">
+              <span>Status Objek</span>
+              <strong id="sim-status-short" class="text-emerald-300"
+                >Utuh</strong
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENSIKLOPEDIA -->
+      <section id="ensiklopedia" class="py-24 px-4 relative z-10">
+        <div class="max-w-7xl mx-auto">
+          <div
+            class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+          >
+            <div>
+              <span
+                class="inline-block px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-semibold mb-3"
+                >ENSIKLOPEDIA BIOTA • 100 SPESIES</span
+              >
+              <h2
+                class="font-display text-3xl sm:text-5xl font-bold text-white"
+              >
+                Katalog Penghuni Samudra
+              </h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="toggle-fav-filter"
+                class="glass px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-rose-200 hover:bg-rose-500/20 transition cursor-pointer"
+              >
+                ♥ Favorit (<span id="fav-count">0</span>)
+              </button>
+              <button
+                id="download-json-btn"
+                class="glass px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-sky-200 hover:bg-sky-500/25 transition cursor-pointer"
+              >
+                Unduh biota.json ↓
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="glass p-4 rounded-2xl mb-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-3"
+          >
+            <div class="lg:col-span-2">
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Cari nama Indonesia atau Latin..."
+                class="w-full bg-slate-950/60 border border-sky-200/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400"
+              />
+            </div>
+            <select
+              id="filter-zone"
+              class="w-full bg-slate-950/60 border border-sky-200/20 rounded-xl px-3 py-2.5 text-sm text-white"
+            >
+              <option value="all">Semua Zona</option>
+              <option value="Epipelagik">Epipelagik</option>
+              <option value="Mesopelagik">Mesopelagik</option>
+              <option value="Batipelagik">Batipelagik</option>
+              <option value="Abisopelagik">Abisopelagik</option>
+              <option value="Hadalpelagik">Hadalpelagik</option>
+            </select>
+            <select
+              id="filter-iucn"
+              class="w-full bg-slate-950/60 border border-sky-200/20 rounded-xl px-3 py-2.5 text-sm text-white"
+            >
+              <option value="all">Semua Status IUCN</option>
+              <option value="CR">CR - Kritis</option>
+              <option value="EN">EN - Terancam</option>
+              <option value="VU">VU - Rentan</option>
+              <option value="NT">NT - Hampir Terancam</option>
+              <option value="LC">LC - Risiko Rendah</option>
+              <option value="DD">DD - Data Kurang</option>
+              <option value="NE">NE - Belum Dievaluasi</option>
+            </select>
+          </div>
+
+          <div
+            id="biota-grid"
+            class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          ></div>
+        </div>
+      </section>
+      <!-- ===== TAHAP 4: MINI-KUIS & LEADERBOARD ===== -->
+      <section id="mini-kuis" class="max-w-4xl mx-auto px-4 py-16">
+        <div
+          class="glass-strong border border-sky-400/25 rounded-2xl p-6 sm:p-8 shadow-xl"
+        >
+          <div class="text-center mb-6">
+            <span
+              class="text-xs uppercase tracking-widest font-semibold text-sky-400"
+              >Uji Pengetahuan Laut</span
+            >
+            <h2
+              class="font-display text-2xl sm:text-3xl font-bold text-white mt-1"
+            >
+              Mini-Kuis Samudra
+            </h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Jawab 5 pertanyaan singkat &amp; raih peringkat Top 5!
+            </p>
+          </div>
+
+          <!-- 1. Form Input Nama -->
+          <div
+            id="quiz-start-screen"
+            class="max-w-md mx-auto space-y-4 text-center"
+          >
+            <input
+              id="quiz-player-name"
+              type="text"
+              maxlength="24"
+              placeholder="Masukkan nama panggilanmu..."
+              class="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-sky-400/30 text-white placeholder-slate-400 focus:outline-none focus:border-sky-400"
+            />
+            <p id="quiz-name-error" class="text-xs text-rose-400 hidden">
+              Silakan masukkan nama terlebih dahulu.
+            </p>
+            <button
+              id="btn-start-quiz"
+              class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition"
+            >
+              Mulai Kuis
+            </button>
+          </div>
+
+          <!-- 2. Layar Pertanyaan -->
+          <div id="quiz-question-screen" class="hidden space-y-5">
+            <div
+              class="flex items-center justify-between text-xs text-sky-300 font-semibold"
+            >
+              <span id="quiz-progress">Soal 1 / 5</span>
+              <span
+                id="quiz-player-badge"
+                class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200"
+              ></span>
+            </div>
+
+            <h3
+              id="quiz-question-text"
+              class="text-lg sm:text-xl font-semibold text-white leading-snug"
+            ></h3>
+            <div id="quiz-options" class="grid gap-3"></div>
+          </div>
+
+          <!-- 3. Layar Hasil, Pembahasan & Leaderboard -->
+          <div id="quiz-result-screen" class="hidden space-y-6">
+            <div
+              class="text-center p-5 rounded-xl bg-slate-900/70 border border-white/10"
+            >
+              <p class="text-sm text-slate-300">
+                Skor Akhir
+                <span id="res-player-name" class="font-bold text-white"></span>
+              </p>
+              <div class="text-4xl font-extrabold text-sky-400 mt-1">
+                <span id="res-score">0</span> / 100
+              </div>
+              <p id="res-save-status" class="text-xs text-slate-400 mt-2">
+                Menyimpan skor ke database...
+              </p>
+            </div>
+
+            <!-- Pembahasan Benar / Salah -->
+            <div>
+              <h4 class="font-semibold text-white mb-3">Pembahasan Jawaban</h4>
+              <div id="quiz-review-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Leaderboard Top 5 -->
+            <div
+              class="p-5 rounded-xl bg-slate-900/70 border border-sky-400/20"
+            >
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-semibold text-white">
+                  🏆 Leaderboard (Top 5 Skor)
+                </h4>
+                <span class="text-[11px] text-sky-300">Live dari Supabase</span>
+              </div>
+              <div
+                id="quiz-leaderboard"
+                class="space-y-2 text-sm text-slate-200"
+              >
+                <p class="text-slate-400 text-xs">Memuat peringkat...</p>
+              </div>
+            </div>
+
+            <button
+              id="btn-retry-quiz"
+              class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition"
+            >
+              Ulangi Kuis
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer
+        class="mt-16 border-t border-white/10 bg-slate-950/80 backdrop-blur"
+      >
+        <div class="max-w-5xl mx-auto px-4 py-10 text-center space-y-4">
+          <div>
+            <h3 class="font-display text-lg font-bold text-white">
+              Menyelami Samudra — Museum Laut Digital
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">
+              Dibuat dengan HTML5, Tailwind CSS, JavaScript, Three.js
+              (OrbitControls, GLTFLoader, MeshoptDecoder), dan Supabase.
+            </p>
+          </div>
+
+          <div
+            class="flex flex-wrap items-center justify-center gap-2 text-[11px] text-sky-300"
+          >
+            <span
+              class="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20"
+              >HTML / CSS / JS</span
+            >
+            <span
+              class="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20"
+              >Three.js</span
+            >
+            <span
+              class="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20"
+              >Wikipedia API</span
+            >
+            <span
+              class="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20"
+              >IUCN Red List</span
+            >
+            <span
+              class="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20"
+              >Sketchfab (Model 3D .glb)</span
+            >
+          </div>
+
+          <p class="text-[11px] text-slate-500">
+            &copy; 2026 Anisa Suci Qomara • Data ilmiah dirangkum dari sumber
+            edukasi terbuka untuk keperluan pembelajaran &amp; tugas akhir.
+          </p>
+        </div>
+      </footer>
+    </main>
+
+    <!-- MODAL DETAIL BIOTA -->
+    <div
+      id="biota-modal"
+      class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        class="glass-strong rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 border border-sky-400/30 relative"
+      >
+        <button
+          id="close-modal-btn"
+          class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 flex items-center justify-center text-white cursor-pointer"
+        >
+          ✕
+        </button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+
+    <!-- TOMBOL KEMBALI KE ATAS -->
+    <button
+      id="backToTopBtn"
+      aria-label="Kembali ke atas"
+      title="Kembali ke Permukaan"
+      class="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-sky-500/90 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/30 backdrop-blur-md border border-white/20 flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 cursor-pointer"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-5 h-5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.5"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M5 15l7-7 7 7"
+        />
+      </svg>
+    </button>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+      // ===== 1. DATA BIOTA + AUTO FOTO WIKIPEDIA API =====
+      let biotaData = [];
+      let visibleCount = 12;
+      const wikiPhotoCache = {};
+      let favIds = JSON.parse(localStorage.getItem("samudra_favs") || "[]");
+      let onlyFavs = false;
+
+      const biotaGrid = document.getElementById("biota-grid");
+      const searchInput = document.getElementById("search-input");
+      const filterZone = document.getElementById("filter-zone");
+      const filterIucn = document.getElementById("filter-iucn");
+
+      const biotaControls = document.createElement("div");
+      biotaControls.className =
+        "mt-8 text-center flex flex-col items-center gap-3";
+      biotaControls.innerHTML = `
+        <p id="biota-count" class="text-xs text-sky-200/80"></p>
+        <button id="load-more-btn" class="hidden glass px-5 py-2.5 rounded-2xl text-xs font-semibold text-white hover:bg-sky-500/30 transition cursor-pointer">
+          Muat Lebih Banyak Spesies ↓
+        </button>
+      `;
+      biotaGrid.parentNode.appendChild(biotaControls);
+
+      const biotaCountEl = document.getElementById("biota-count");
+      const loadMoreBtn = document.getElementById("load-more-btn");
+
+      async function loadWikiPhoto(b) {
+        const imgEl = document.getElementById(`biota-img-${b.id}`);
+        if (!imgEl || b.gambar) return;
+
+        const key = (b.namaLatin || "").trim();
+        if (!key) return;
+        if (wikiPhotoCache[key]) {
+          imgEl.src = wikiPhotoCache[key];
+          return;
+        }
+
+        try {
+          const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(key.replace(/ /g, "_"))}`;
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const data = await res.json();
+          const photoUrl = data.thumbnail?.source || data.originalimage?.source;
+          if (photoUrl) {
+            wikiPhotoCache[key] = photoUrl;
+            const target = document.getElementById(`biota-img-${b.id}`);
+            if (target) target.src = photoUrl;
+          }
+        } catch (err) {}
+      }
+
+      async function initBiota() {
+        try {
+          const res = await fetch("./data/biota.json");
+          biotaData = await res.json();
+          renderBiota();
+        } catch (err) {
+          biotaGrid.innerHTML = `<p class="col-span-full text-center text-sm text-rose-300">Gagal memuat data/biota.json. Pastikan file sudah dibuat di folder data/ dan dibuka lewat Live Server.</p>`;
+        }
+      }
+
+      window.toggleFav = function (id, e) {
+        if (e) e.stopPropagation();
+        if (favIds.includes(id)) favIds = favIds.filter((x) => x !== id);
+        else favIds.push(id);
+        localStorage.setItem("samudra_favs", JSON.stringify(favIds));
+        const favCountEl = document.getElementById("fav-count");
+        if (favCountEl) favCountEl.textContent = favIds.length;
+        renderBiota();
+      };
+
+      const favFilterBtn = document.getElementById("toggle-fav-filter");
+      if (favFilterBtn) {
+        document.getElementById("fav-count").textContent = favIds.length;
+        favFilterBtn.addEventListener("click", () => {
+          onlyFavs = !onlyFavs;
+          favFilterBtn.classList.toggle("bg-rose-500/30", onlyFavs);
+          visibleCount = 12;
+          renderBiota();
+        });
+      }
+
+      function renderBiota() {
+        const q = searchInput.value.toLowerCase().trim();
+        const z = filterZone.value;
+        const i = filterIucn.value;
+
+        const filtered = biotaData.filter(
+          (b) =>
+            (b.namaIndonesia.toLowerCase().includes(q) ||
+              b.namaLatin.toLowerCase().includes(q)) &&
+            (z === "all" || b.zona === z) &&
+            (i === "all" || b.iucn === i) &&
+            (!onlyFavs || favIds.includes(b.id)),
+        );
+
+        const toShow = filtered.slice(0, visibleCount);
+
+        if (toShow.length === 0) {
+          biotaGrid.innerHTML = `<p class="col-span-full text-center text-slate-300 py-8">Tidak ada spesies yang cocok dengan pencarian.</p>`;
+          biotaCountEl.textContent = "0 spesies ditemukan";
+          loadMoreBtn.classList.add("hidden");
+          return;
+        }
+
+        biotaGrid.innerHTML = toShow
+          .map((b) => {
+            const isSaved = favIds.includes(b.id);
+            return `
+              <article onclick="openBiotaModal(${b.id})" class="glass rounded-3xl overflow-hidden flex flex-col hover:border-sky-400/40 transition cursor-pointer">
+                <div class="h-36 bg-gradient-to-br ${b.warnaAksen} p-4 flex flex-col justify-between relative overflow-hidden">
+                  <img
+                    id="biota-img-${b.id}"
+                    ${b.gambar ? `src="${b.gambar}"` : ""}
+                    alt="${b.namaIndonesia}"
+                    class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500"
+                    onload="this.classList.remove('opacity-0'); this.classList.add('opacity-90');"
+                    onerror="this.style.display='none';"
+                  />
+                  <div class="flex justify-between relative z-10">
+                    <span class="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-[10px] font-semibold">${b.zona}</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-[10px] font-bold">${b.iucn}</span>
+                      <button onclick="toggleFav(${b.id}, event)" class="fav-btn ${isSaved ? "saved" : ""}" title="Simpan ke Favorit">♥</button>
+                    </div>
+                  </div>
+                  <h3 class="font-display text-lg font-bold text-white relative z-10 drop-shadow-md">${b.namaIndonesia}</h3>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <p class="text-xs italic text-sky-300">${b.namaLatin}</p>
+                    <p class="text-[11px] text-slate-300 mt-1">${b.kedalaman || ""}</p>
+                  </div>
+                  <button onclick="event.stopPropagation(); openBiotaModal(${b.id})" class="mt-4 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 text-xs font-semibold cursor-pointer">Detail Profil →</button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        biotaCountEl.textContent = `Menampilkan ${toShow.length} dari ${filtered.length} spesies`;
+        loadMoreBtn.classList.toggle(
+          "hidden",
+          toShow.length >= filtered.length,
+        );
+        toShow.forEach((b) => loadWikiPhoto(b));
+      }
+
+      searchInput.addEventListener("input", () => {
+        visibleCount = 12;
+        renderBiota();
+      });
+      filterZone.addEventListener("change", () => {
+        visibleCount = 12;
+        renderBiota();
+      });
+      filterIucn.addEventListener("change", () => {
+        visibleCount = 12;
+        renderBiota();
+      });
+      loadMoreBtn.addEventListener("click", () => {
+        visibleCount += 12;
+        renderBiota();
+      });
+
+      // ===== MODAL DETAIL BIOTA & EKOSISTEM =====
+      const modal = document.getElementById("biota-modal");
+      const modalContent = document.getElementById("modal-content");
+      document
+        .getElementById("close-modal-btn")
+        .addEventListener("click", () => {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        });
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }
+      });
+
+      const defaultByZona = {
+        Epipelagik: {
+          peran: "Konsumen di zona fotik yang kaya sinar matahari",
+          habitat:
+            "Perairan permukaan hingga kedalaman 200 m dengan arus hangat dan oksigen tinggi.",
+          makanan: "Plankton, ikan kecil, atau alga laut.",
+          pemangsa:
+            "Predator puncak seperti hiu, tuna besar, atau burung laut.",
+        },
+        Mesopelagik: {
+          peran: "Penghubung migrasi vertikal rantai makanan laut",
+          habitat:
+            "Zona senja (200–1.000 m) dengan cahaya matahari sangat redup.",
+          makanan: "Zooplankton dan organisme kecil yang naik saat malam.",
+          pemangsa:
+            "Cumi-cumi besar, paus penyelam dalam, dan ikan pemangsa senja.",
+        },
+        Batipelagik: {
+          peran: "Predator atau pemakan bangkai di zona gelap",
+          habitat:
+            "Kedalaman 1.000–4.000 m tanpa cahaya matahari dan bertekanan tinggi.",
+          makanan: "Salju laut (marine snow), ikan laut dalam, dan krustasea.",
+          pemangsa:
+            "Cumi-cumi raksasa dan predator laut dalam berukuran besar.",
+        },
+        Abisopelagik: {
+          peran: "Pengurai dan pemakan detritus dasar samudra",
+          habitat:
+            "Dataran abisal (4.000–6.000 m) bersuhu sangat dingin mendekati titik beku.",
+          makanan: "Sisa organik yang jatuh dari lapisan atas (marine snow).",
+          pemangsa: "Predator oportunistik khas dasar samudra.",
+        },
+        Hadalpelagik: {
+          peran: "Spesialis ekstrem & pengurai di palung terdalam",
+          habitat:
+            "Palung laut (6.000–11.000 m) dengan tekanan hidrostatik sangat ekstrem.",
+          makanan: "Bangkai organik dan bakteri kemosintetik.",
+          pemangsa: "Sangat jarang; hanya sesama fauna adaptif palung.",
+        },
+      };
+
+      window.openBiotaModal = function (id) {
+        const b = biotaData.find((x) => x.id === id);
+        if (!b) return;
+
+        const def = defaultByZona[b.zona] || defaultByZona.Epipelagik;
+        const latinKey = (b.namaLatin || "").trim();
+        const wikiCached =
+          latinKey && wikiPhotoCache[latinKey] ? wikiPhotoCache[latinKey] : "";
+        const fotoUrl = b.gambar || wikiCached || "";
+
+        modalContent.innerHTML = `
+          <div class="space-y-4">
+            ${
+              fotoUrl
+                ? `
+              <div class="relative h-44 -mx-6 -mt-6 mb-4 overflow-hidden rounded-t-3xl bg-slate-800">
+                <img src="${fotoUrl}" alt="${b.namaIndonesia}" class="w-full h-full object-cover" onerror="this.parentElement.style.display='none';" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+              </div>
+            `
+                : ""
+            }
+
+            <div>
+              <div class="flex flex-wrap gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-[11px] font-semibold">${b.zona} (${b.kedalaman || "Bervariasi"})</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-bold">IUCN: ${b.iucnLabel || b.iucn}</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold text-white leading-tight">${b.namaIndonesia}</h3>
+              <p class="italic text-sky-300 text-sm">${b.namaLatin}</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+              <div class="p-3 rounded-xl bg-slate-800/70 border border-white/10">
+                <p class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold mb-0.5">Peran Ekosistem</p>
+                <p class="text-slate-100">${b.peranEkosistem || def.peran}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/70 border border-white/10">
+                <p class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold mb-0.5">Ukuran</p>
+                <p class="text-slate-100">${b.ukuran || "Bervariasi"}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/70 border border-white/10 sm:col-span-2">
+                <p class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold mb-0.5">Habitat</p>
+                <p class="text-slate-100">${b.habitat || def.habitat}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/70 border border-white/10">
+                <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold mb-0.5">Makanan / Mangsa</p>
+                <p class="text-slate-100">${b.makanan || b.mangsa || def.makanan}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/70 border border-white/10">
+                <p class="text-[10px] uppercase tracking-wider text-rose-300 font-semibold mb-0.5">Predator / Pemangsa</p>
+                <p class="text-slate-100">${b.pemangsa || b.predator || def.pemangsa}</p>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/25 text-sm">
+              <p class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold mb-0.5">Fakta Unik</p>
+              <p class="text-slate-100 leading-relaxed">${b.faktaUnik || `${b.namaIndonesia} memiliki adaptasi khusus untuk bertahan hidup di kondisi tekanan dan cahaya zona ${b.zona}.`}</p>
+            </div>
+          </div>
+        `;
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      };
+
+      document
+        .getElementById("download-json-btn")
+        .addEventListener("click", () => {
+          const a = document.createElement("a");
+          a.href =
+            "data:text/json;charset=utf-8," +
+            encodeURIComponent(JSON.stringify(biotaData, null, 2));
+          a.download = "biota.json";
+          a.click();
+        });
+
+      initBiota();
+
+      // ===== 2. SCROLL & HUD =====
+      const hudDepth = document.getElementById("hud-depth");
+      const hudTemp = document.getElementById("hud-temp");
+      const hudPressure = document.getElementById("hud-pressure");
+      const hudZone = document.getElementById("hud-zone");
+      const godRays = document.getElementById("god-rays");
+      const colorStops = [
+        { p: 0.0, rgb: [2, 62, 115] },
+        { p: 0.22, rgb: [2, 34, 72] },
+        { p: 0.42, rgb: [3, 18, 46] },
+        { p: 0.62, rgb: [2, 9, 26] },
+        { p: 0.8, rgb: [1, 5, 14] },
+        { p: 1.0, rgb: [1, 2, 6] },
+      ];
+      function updateScrollEffects() {
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const progress = Math.min(
+          1,
+          Math.max(0, window.scrollY / (docHeight || 1)),
+        );
+        const depth = Math.round(progress * 11000);
+        const temp =
+          depth < 200
+            ? 28 - depth * 0.04
+            : depth < 1000
+              ? 20 - (depth - 200) * 0.02
+              : Math.max(1.2, 4 - (depth - 1000) * 0.0003);
+        hudDepth.textContent = `${depth.toLocaleString("id-ID")} m`;
+        hudTemp.textContent = `${temp.toFixed(1)} °C`;
+        hudPressure.textContent = `${(1 + depth / 10).toFixed(1)} atm`;
+        hudZone.textContent =
+          depth >= 6000
+            ? "Hadalpelagik"
+            : depth >= 4000
+              ? "Abisopelagik"
+              : depth >= 1000
+                ? "Batipelagik"
+                : depth >= 200
+                  ? "Mesopelagik"
+                  : "Epipelagik";
+        godRays.style.opacity = Math.max(0, 1 - progress * 3.2).toFixed(2);
+        for (let i = 0; i < colorStops.length - 1; i++) {
+          if (progress >= colorStops[i].p && progress <= colorStops[i + 1].p) {
+            const f =
+              (progress - colorStops[i].p) /
+              (colorStops[i + 1].p - colorStops[i].p);
+            const rgb = colorStops[i].rgb.map((v, idx) =>
+              Math.round(v + (colorStops[i + 1].rgb[idx] - v) * f),
+            );
+            document.body.style.backgroundColor = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+            break;
+          }
+        }
+      }
+      window.addEventListener("scroll", updateScrollEffects, { passive: true });
+      updateScrollEffects();
+
+      // ===== 3. KANVAS GELEMBUNG & IKAN =====
+      const canvas = document.getElementById("ocean-canvas");
+      const ctx = canvas.getContext("2d");
+      let cw, ch;
+      function resizeCanvas() {
+        cw = canvas.width = window.innerWidth;
+        ch = canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      const bubbles = Array.from({ length: 45 }, () => ({
+        x: Math.random() * cw,
+        y: Math.random() * ch,
+        r: 1 + Math.random() * 3,
+        speed: 0.4 + Math.random(),
+        wobble: Math.random() * Math.PI * 2,
+      }));
+      const fishes = Array.from({ length: 16 }, () => ({
+        x: Math.random() * cw,
+        y: Math.random() * ch,
+        size: 6 + Math.random() * 10,
+        speed: 0.6 + Math.random(),
+        dir: Math.random() > 0.5 ? 1 : -1,
+        alpha: 0.08 + Math.random() * 0.14,
+      }));
+      function animateOcean() {
+        ctx.clearRect(0, 0, cw, ch);
+        for (const b of bubbles) {
+          b.y -= b.speed;
+          b.wobble += 0.02;
+          if (b.y < -10) {
+            b.y = ch + 10;
+            b.x = Math.random() * cw;
+          }
+          ctx.beginPath();
+          ctx.arc(b.x + Math.sin(b.wobble) * 1.5, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(186, 230, 253, ${0.12 + b.r / 15})`;
+          ctx.fill();
+        }
+        for (const f of fishes) {
+          f.x += f.speed * f.dir;
+          if (f.x > cw + 60) f.x = -60;
+          if (f.x < -60) f.x = cw + 60;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.scale(f.dir, 1);
+          ctx.fillStyle = `rgba(125, 211, 252, ${f.alpha})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, f.size * 1.6, f.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-f.size * 1.3, 0);
+          ctx.lineTo(-f.size * 2.2, -f.size * 0.5);
+          ctx.lineTo(-f.size * 2.2, f.size * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        requestAnimationFrame(animateOcean);
+      }
+      animateOcean();
+
+      // ===== 4. SUARA LAUT =====
+      let oceanAudioCtx = null,
+        oceanMasterGain = null,
+        isAudioOn = false;
+      document.getElementById("audio-toggle").addEventListener("click", () => {
+        if (!oceanAudioCtx) {
+          oceanAudioCtx = new (
+            window.AudioContext || window.webkitAudioContext
+          )();
+          oceanMasterGain = oceanAudioCtx.createGain();
+          oceanMasterGain.gain.value = 0;
+          oceanMasterGain.connect(oceanAudioCtx.destination);
+          const buf = oceanAudioCtx.createBuffer(
+            1,
+            2 * oceanAudioCtx.sampleRate,
+            oceanAudioCtx.sampleRate,
+          );
+          const out = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < out.length; i++) {
+            last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+            out[i] = last * 3.5;
+          }
+          const src = oceanAudioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const flt = oceanAudioCtx.createBiquadFilter();
+          flt.type = "lowpass";
+          flt.frequency.value = 260;
+          src.connect(flt);
+          flt.connect(oceanMasterGain);
+          src.start(0);
+        }
+        if (oceanAudioCtx.state === "suspended") oceanAudioCtx.resume();
+        isAudioOn = !isAudioOn;
+        oceanMasterGain.gain.setTargetAtTime(
+          isAudioOn ? 0.25 : 0,
+          oceanAudioCtx.currentTime,
+          0.4,
+        );
+        document
+          .getElementById("icon-audio-off")
+          .classList.toggle("hidden", isAudioOn);
+        document
+          .getElementById("icon-audio-on")
+          .classList.toggle("hidden", !isAudioOn);
+        document.getElementById("audio-label").textContent = isAudioOn
+          ? "Suara Laut: On"
+          : "Suara Laut: Off";
+      });
+
+      // ===== PEMBUAT SILUET PENYELAM ±1.7 m =====
+      const diverLoader = new GLTFLoader();
+      diverLoader.setMeshoptDecoder(MeshoptDecoder);
+
+      function createDiverSilhouette(scale = 1) {
+        const g = new THREE.Group();
+
+        // Ganti "penyelam.glb" jika nama file kamu di assets/models/ berbeda
+        diverLoader.load(
+          "./assets/models/penyelam.glb",
+          (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+
+            // Samakan tinggi model dengan patokan ±1.7 m
+            const targetHeight = 1.7 * scale;
+            const s = targetHeight / maxDim;
+            model.scale.setScalar(s);
+
+            box.setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            model.position.sub(center);
+
+            g.add(model);
+          },
+          undefined,
+          (err) => {
+            console.error("Gagal memuat penyelam.glb:", err);
+          },
+        );
+
+        return g;
+      }
+
+      // ===== 4B. TAHAP 3: RUANG PAMER 3D PER ZONA (MEMUAT FILE .GLB) =====
+      const zoneLoader = new GLTFLoader();
+      zoneLoader.setMeshoptDecoder(MeshoptDecoder);
+
+      function createZoneExhibit(containerId, cfg) {
+        const host = document.getElementById(containerId);
+        if (!host) return;
+
+        host.innerHTML = `
+          <div class="zone-3d-card glass-strong border border-sky-400/25 shadow-xl">
+            <div class="px-5 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider font-semibold text-sky-400">${cfg.badge}</span>
+                <h3 class="z3d-title font-display text-lg sm:text-xl font-bold text-white leading-tight">${cfg.title}</h3>
+                <p class="z3d-sub text-xs text-slate-300 italic">${cfg.latin} • ${cfg.sizeLabel}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button class="z3d-ctrl-btn btn-scale">👤 Penyelam (±1,7 m)</button>
+                <button class="z3d-ctrl-btn btn-light">💡 Mode Museum</button>
+              </div>
+            </div>
+            <div class="z3d-canvas-box w-full h-64 sm:h-72 relative cursor-grab active:cursor-grabbing">
+              <div class="z3d-status absolute bottom-3 left-3 glass px-3 py-1 rounded-xl text-[11px] text-sky-200 pointer-events-none z-10">
+                Memuat ${cfg.title}...
+              </div>
+            </div>
+            <div class="px-4 py-2.5 border-t border-white/10 bg-slate-950/50 flex items-center gap-2 overflow-x-auto">
+              <span class="text-[10px] text-sky-300/80 font-semibold shrink-0">Koleksi 3D:</span>
+              <a href="#exhibit-epipelagik" class="z3d-carousel-btn ${cfg.key === "turtle" ? "active" : ""}">🐢 Penyu Hijau</a>
+              <a href="#exhibit-mesopelagik" class="z3d-carousel-btn ${cfg.key === "squid" ? "active" : ""}">🦑 Cumi Raksasa</a>
+              <a href="#exhibit-batipelagik" class="z3d-carousel-btn ${cfg.key === "angler" ? "active" : ""}">🐟 Anglerfish</a>
+              <a href="#exhibit-hadal" class="z3d-carousel-btn ${cfg.key === "sub" ? "active" : ""}">🚤 Kapal Selam Riset</a>
+              <a href="#ruang-pamer-3d" class="z3d-carousel-btn">🐋 Paus Biru</a>
+            </div>
+          </div>
+        `;
+
+        const card = host.querySelector(".zone-3d-card");
+        const box = host.querySelector(".z3d-canvas-box");
+        const statusEl = host.querySelector(".z3d-status");
+        const btnScale = host.querySelector(".btn-scale");
+        const btnLight = host.querySelector(".btn-light");
+
+        const w = box.clientWidth || 720;
+        const h = box.clientHeight || 280;
+
+        const zScene = new THREE.Scene();
+        const zCam = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        zCam.position.set(0, 1.3, cfg.camDist || 5.2);
+
+        const zRend = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        zRend.setSize(w, h);
+        zRend.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        zRend.outputColorSpace = THREE.SRGBColorSpace;
+        box.appendChild(zRend.domElement);
+
+        const zControls = new OrbitControls(zCam, zRend.domElement);
+        zControls.enableDamping = true;
+        zControls.minDistance = 2.0;
+        zControls.maxDistance = 12;
+
+        const amb = new THREE.AmbientLight(0xd0e8ff, 1.2);
+        const keyL = new THREE.DirectionalLight(0xffffff, 2.0);
+        keyL.position.set(4, 6, 5);
+        const rimL = new THREE.DirectionalLight(0x38bdf8, 1.1);
+        rimL.position.set(-5, -2, -4);
+        zScene.add(amb, keyL, rimL);
+
+        const modelGroup = new THREE.Group();
+        zScene.add(modelGroup);
+
+        let mixer = null;
+
+        // Muat file .glb dari folder ./assets/models/
+        zoneLoader.load(
+          `./assets/models/${cfg.file}`,
+          (gltf) => {
+            const model = gltf.scene;
+            const box3 = new THREE.Box3().setFromObject(model);
+            const size = box3.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const targetSize = cfg.targetSize || 3.4;
+            const scale = targetSize / maxDim;
+            model.scale.setScalar(scale);
+
+            box3.setFromObject(model);
+            const center = box3.getCenter(new THREE.Vector3());
+            model.position.sub(center);
+
+            if (cfg.rotY) model.rotation.y = cfg.rotY;
+
+            modelGroup.add(model);
+
+            if (gltf.animations && gltf.animations.length > 0) {
+              mixer = new THREE.AnimationMixer(model);
+              mixer.clipAction(gltf.animations[0]).play();
+            }
+
+            statusEl.textContent = `${cfg.title} (.glb) aktif • Seret untuk putar`;
+          },
+          (xhr) => {
+            if (xhr.total > 0) {
+              const pct = Math.round((xhr.loaded / xhr.total) * 100);
+              statusEl.textContent = `Memuat ${cfg.title}: ${pct}%`;
+            }
+          },
+          (err) => {
+            console.error(`Gagal memuat ${cfg.file}:`, err);
+            statusEl.textContent = `File ${cfg.file} tidak ditemukan di assets/models/`;
+          },
+        );
+
+        const diver = createDiverSilhouette(cfg.diverScale || 0.95);
+        diver.position.x = cfg.diverX || 2.1;
+        diver.visible = false;
+        zScene.add(diver);
+
+        let showDiver = false;
+        let lightMode = false;
+
+        btnScale.addEventListener("click", () => {
+          showDiver = !showDiver;
+          diver.visible = showDiver;
+          btnScale.classList.toggle("active", showDiver);
+        });
+
+        btnLight.addEventListener("click", () => {
+          lightMode = !lightMode;
+          card.classList.toggle("museum-light", lightMode);
+          btnLight.classList.toggle("active", lightMode);
+          amb.intensity = lightMode ? 2.4 : 1.2;
+          keyL.intensity = lightMode ? 2.8 : 2.0;
+          btnLight.textContent = lightMode
+            ? "🌊 Mode Laut Dalam"
+            : "💡 Mode Museum";
+        });
+
+        window.addEventListener("resize", () => {
+          const nw = box.clientWidth || 720;
+          const nh = box.clientHeight || 280;
+          zCam.aspect = nw / nh;
+          zCam.updateProjectionMatrix();
+          zRend.setSize(nw, nh);
+        });
+
+        const zClock = new THREE.Clock();
+        (function anim() {
+          requestAnimationFrame(anim);
+          const dt = zClock.getDelta();
+          const t = zClock.getElapsedTime();
+          if (mixer) mixer.update(dt);
+          modelGroup.position.y = Math.sin(t * 1.1) * 0.08;
+          zControls.update();
+          zRend.render(zScene, zCam);
+        })();
+      }
+
+      // 1) Penyu Hijau (Epipelagik)
+      createZoneExhibit("exhibit-epipelagik", {
+        key: "turtle",
+        file: "penyu_hijau.glb",
+        badge: "RUANG PAMER 3D • ZONA EPIPELAGIK",
+        title: "Penyu Hijau",
+        latin: "Chelonia mydas",
+        sizeLabel: "Panjang ±1,2 m",
+        targetSize: 3.2,
+        diverX: 1.9,
+        diverScale: 1.0,
+      });
+
+      // 2) Cumi-Cumi Raksasa (Mesopelagik)
+      createZoneExhibit("exhibit-mesopelagik", {
+        key: "squid",
+        file: "cumi_raksasa.glb",
+        badge: "RUANG PAMER 3D • ZONA MESOPELAGIK",
+        title: "Cumi-Cumi Raksasa",
+        latin: "Architeuthis dux",
+        sizeLabel: "Panjang ±10–13 m",
+        targetSize: 4.0,
+        camDist: 6.0,
+        diverX: 2.6,
+        diverScale: 0.72,
+      });
+
+      // 3) Anglerfish (Batipelagik)
+      createZoneExhibit("exhibit-batipelagik", {
+        key: "angler",
+        file: "anglerfish.glb",
+        badge: "RUANG PAMER 3D • ZONA BATIPELAGIK",
+        title: "Anglerfish Laut Dalam",
+        latin: "Melanocetus johnsonii",
+        sizeLabel: "Panjang ±20 cm (Model diperbesar)",
+        targetSize: 3.2,
+        diverX: 2.2,
+        diverScale: 1.0,
+      });
+
+      // 4) Kapal Selam Riset (Abiso / Hadalpelagik)
+      createZoneExhibit("exhibit-hadal", {
+        key: "sub",
+        file: "kapal_selam.glb",
+        badge: "RUANG PAMER 3D • ZONA ABISO & HADALPELAGIK",
+        title: "Kapal Selam Riset",
+        latin: "Deep-Sea Submersible",
+        sizeLabel: "Panjang ±7,5 m",
+        targetSize: 3.8,
+        camDist: 5.8,
+        diverX: 2.6,
+        diverScale: 0.78,
+      });
+
+      // ===== 5. RUANG PAMER 3D PAUS BIRU =====
+      const threeContainer = document.getElementById("three-container");
+      const hotspotsLayer = document.getElementById("hotspots-layer");
+      const modelStatus = document.getElementById("model-status");
+      const hsPanel = document.getElementById("hotspot-info-panel");
+      document
+        .getElementById("close-hs-panel")
+        .addEventListener("click", () => hsPanel.classList.add("hidden"));
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x03182e, 0.035);
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        threeContainer.clientWidth / threeContainer.clientHeight,
+        0.1,
+        100,
+      );
+      camera.position.set(0, 2.2, 12);
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      threeContainer.insertBefore(
+        renderer.domElement,
+        threeContainer.firstChild,
+      );
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.minDistance = 4;
+      controls.maxDistance = 24;
+      const whaleAmb = new THREE.AmbientLight(0xd0e8ff, 1.4);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+      keyLight.position.set(5, 10, 7);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+      rimLight.position.set(-8, -4, -6);
+      scene.add(whaleAmb, keyLight, rimLight);
+
+      const whaleGroup = new THREE.Group();
+      scene.add(whaleGroup);
+      const whaleDiver = createDiverSilhouette(0.45);
+      whaleDiver.position.set(4.8, -0.4, 0.8);
+      whaleDiver.visible = false;
+      scene.add(whaleDiver);
+
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      let currentModel = null;
+
+      function loadWhaleModel(filename, label) {
+        modelStatus.textContent = `Memuat ${label}...`;
+        if (currentModel) {
+          whaleGroup.remove(currentModel);
+          currentModel = null;
+        }
+        loader.load(
+          `./assets/models/${filename}`,
+          (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 9 / Math.max(size.x, size.y, size.z);
+            model.scale.setScalar(scale);
+            model.position.sub(center.multiplyScalar(scale));
+            currentModel = model;
+            whaleGroup.add(model);
+            modelStatus.textContent = `${label} aktif • Seret untuk putar`;
+          },
+          (xhr) => {
+            if (xhr.total > 0)
+              modelStatus.textContent = `Memuat ${label}: ${((xhr.loaded / xhr.total) * 100).toFixed(0)}%`;
+          },
+          () => {
+            modelStatus.textContent = `File ${filename} tidak ditemukan di assets/models/`;
+          },
+        );
+      }
+
+      const btnTextured = document.getElementById("btn-model-textured");
+      const btnSkeleton = document.getElementById("btn-model-skeleton");
+      btnTextured.addEventListener("click", () => {
+        btnTextured.classList.add(
+          "bg-sky-500/40",
+          "border-sky-400/50",
+          "text-white",
+        );
+        btnSkeleton.classList.remove(
+          "bg-sky-500/40",
+          "border-sky-400/50",
+          "text-white",
+        );
+        loadWhaleModel("blue_whale_textured.glb", "Paus Biru (Tekstur)");
+      });
+      btnSkeleton.addEventListener("click", () => {
+        btnSkeleton.classList.add(
+          "bg-sky-500/40",
+          "border-sky-400/50",
+          "text-white",
+        );
+        btnTextured.classList.remove(
+          "bg-sky-500/40",
+          "border-sky-400/50",
+          "text-white",
+        );
+        loadWhaleModel("blue_whale_skeleton.glb", "Kerangka Paus");
+      });
+
+      const btnWhaleScale = document.getElementById("btn-whale-scale");
+      btnWhaleScale.addEventListener("click", () => {
+        whaleDiver.visible = !whaleDiver.visible;
+        btnWhaleScale.classList.toggle("active", whaleDiver.visible);
+      });
+
+      const btnWhaleLight = document.getElementById("btn-whale-light");
+      const whaleCardWrapper = document.getElementById("whale-card-wrapper");
+      let whaleLightMode = false;
+      btnWhaleLight.addEventListener("click", () => {
+        whaleLightMode = !whaleLightMode;
+        whaleCardWrapper.style.background = whaleLightMode
+          ? "linear-gradient(180deg, rgba(226,232,240,0.92), rgba(203,213,225,0.88))"
+          : "";
+        whaleAmb.intensity = whaleLightMode ? 2.6 : 1.4;
+        keyLight.intensity = whaleLightMode ? 2.8 : 2.0;
+        btnWhaleLight.classList.toggle("active", whaleLightMode);
+        btnWhaleLight.textContent = whaleLightMode
+          ? "🌊 Mode Laut Dalam"
+          : "💡 Mode Museum";
+      });
+
+      loadWhaleModel("blue_whale_textured.glb", "Paus Biru (Tekstur)");
+
+      const hotspots = [
+        {
+          pos: new THREE.Vector3(2.4, 0.78, 0),
+          title: "Lubang Sembur (Blowhole)",
+          desc: "Sepasang lubang napas di puncak kepala yang menyemprotkan uap air hingga 9 meter.",
+        },
+        {
+          pos: new THREE.Vector3(3.6, -0.15, 0.55),
+          title: "Pelat Balin",
+          desc: "Menyaring krill dari ribuan liter air laut dalam sekali telan.",
+        },
+        {
+          pos: new THREE.Vector3(1.2, -0.45, 1.5),
+          title: "Sirip Dada (Flipper)",
+          desc: "Digunakan untuk bermanuver dan menjaga keseimbangan tubuh.",
+        },
+        {
+          pos: new THREE.Vector3(-4.2, 0.1, 0),
+          title: "Ekor (Fluke)",
+          desc: "Mendorong paus melaju hingga kecepatan jelajah 8–20 km/jam.",
+        },
+      ];
+      hotspots.forEach((h, idx) => {
+        const el = document.createElement("div");
+        el.className = "hotspot-3d";
+        el.innerHTML = `<button class="hotspot-dot text-[11px] font-bold text-slate-950">${idx + 1}</button>`;
+        el.addEventListener("click", () => {
+          document.getElementById("hs-title").textContent = h.title;
+          document.getElementById("hs-desc").textContent = h.desc;
+          hsPanel.classList.remove("hidden");
+        });
+        hotspotsLayer.appendChild(el);
+        h.el = el;
+      });
+      document
+        .getElementById("reset-camera-btn")
+        .addEventListener("click", () => {
+          camera.position.set(0, 2.2, 12);
+          controls.target.set(0, 0, 0);
+          controls.update();
+        });
+      window.addEventListener("resize", () => {
+        camera.aspect =
+          threeContainer.clientWidth / threeContainer.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(
+          threeContainer.clientWidth,
+          threeContainer.clientHeight,
+        );
+      });
+      const clock = new THREE.Clock();
+      function animate3D() {
+        requestAnimationFrame(animate3D);
+        whaleGroup.position.y = Math.sin(clock.getElapsedTime() * 0.9) * 0.2;
+        controls.update();
+        renderer.render(scene, camera);
+        const w = threeContainer.clientWidth,
+          h = threeContainer.clientHeight;
+        hotspots.forEach((hs) => {
+          const wp = hs.pos
+            .clone()
+            .applyMatrix4(whaleGroup.matrixWorld)
+            .project(camera);
+          hs.el.style.left = `${(wp.x * 0.5 + 0.5) * w}px`;
+          hs.el.style.top = `${(-(wp.y * 0.5) + 0.5) * h}px`;
+          hs.el.style.opacity = wp.z > 1 ? "0" : "1";
+        });
+      }
+      animate3D();
+
+      // ===== 6. GALERI TERUMBU KARANG 3D (PUTAR & ZOOM) =====
+      const reefTypesData = {
+        tepi: {
+          title: "Terumbu Karang Tepi",
+          latin: "Fringing Reef",
+          desc: "Tumbuh langsung menempel di tepi garis pantai pulau atau daratan tanpa dipisahkan oleh laguna dalam.",
+          jarak: "0 – 100 m dari pantai",
+          contoh: "Pesisir Bangka, Bunaken",
+        },
+        penghalang: {
+          title: "Terumbu Karang Penghalang",
+          latin: "Barrier Reef",
+          desc: "Terbentuk sejajar dengan garis pantai namun dipisahkan oleh laguna (perairan tenang) yang cukup lebar dan dalam.",
+          jarak: "Ratusan meter – puluhan km",
+          contoh: "Great Barrier Reef, Takabonerate",
+        },
+        atol: {
+          title: "Atol",
+          latin: "Atoll Reef",
+          desc: "Terumbu karang berbentuk cincin atau tapal kuda yang mengelilingi sebuah laguna di tengah laut terbuka.",
+          jarak: "Di tengah samudra lepas",
+          contoh: "Atol Taka Bonerate, Maladewa",
+        },
+      };
+
+      let reef3DScene, reef3DCam, reef3DRend, reef3DControls, reef3DGroup;
+      let reef3DReady = false;
+
+      function initReef3D() {
+        const container = document.getElementById("reef-diagram-container");
+        if (!container || reef3DReady) return;
+        reef3DReady = true;
+
+        const w = container.clientWidth || 420;
+        const h = container.clientHeight || 280;
+
+        reef3DScene = new THREE.Scene();
+        reef3DCam = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        reef3DCam.position.set(0, 3.2, 6.8);
+
+        reef3DRend = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        reef3DRend.setSize(w, h);
+        reef3DRend.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.innerHTML = "";
+        container.appendChild(reef3DRend.domElement);
+
+        reef3DControls = new OrbitControls(reef3DCam, reef3DRend.domElement);
+        reef3DControls.enableDamping = true;
+        reef3DControls.minDistance = 3.5;
+        reef3DControls.maxDistance = 12;
+
+        reef3DScene.add(new THREE.AmbientLight(0xd0e8ff, 0.95));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+        sun.position.set(5, 8, 5);
+        reef3DScene.add(sun);
+
+        reef3DGroup = new THREE.Group();
+        reef3DScene.add(reef3DGroup);
+
+        window.addEventListener("resize", () => {
+          const nw = container.clientWidth || 420;
+          const nh = container.clientHeight || 280;
+          reef3DCam.aspect = nw / nh;
+          reef3DCam.updateProjectionMatrix();
+          reef3DRend.setSize(nw, nh);
+        });
+
+        (function animReef() {
+          requestAnimationFrame(animReef);
+          reef3DControls.update();
+          reef3DRend.render(reef3DScene, reef3DCam);
+        })();
+      }
+
+      function buildReefModel3D(typeKey) {
+        if (!reef3DGroup) return;
+        while (reef3DGroup.children.length > 0)
+          reef3DGroup.remove(reef3DGroup.children[0]);
+
+        const water = new THREE.Mesh(
+          new THREE.BoxGeometry(6.2, 0.08, 4.2),
+          new THREE.MeshPhysicalMaterial({
+            color: 0x0ea5e9,
+            transparent: true,
+            opacity: 0.35,
+            roughness: 0.1,
+          }),
+        );
+        water.position.y = 0.55;
+        reef3DGroup.add(water);
+
+        const seabed = new THREE.Mesh(
+          new THREE.BoxGeometry(6.2, 0.4, 4.2),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 }),
+        );
+        seabed.position.y = -0.9;
+        reef3DGroup.add(seabed);
+
+        const landMat = new THREE.MeshStandardMaterial({
+          color: 0x475569,
+          roughness: 0.9,
+        });
+        const coralColors = [0xf59e0b, 0x2dd4bf, 0xf472b6, 0xa855f7];
+
+        const addCoralCluster = (x, y, z, color, s = 1) => {
+          const c = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.24 * s, 1),
+            new THREE.MeshStandardMaterial({ color, roughness: 0.6 }),
+          );
+          c.position.set(x, y, z);
+          reef3DGroup.add(c);
+        };
+
+        if (typeKey === "tepi") {
+          const island = new THREE.Mesh(
+            new THREE.ConeGeometry(1.8, 2.2, 24),
+            landMat,
+          );
+          island.position.set(-1.5, 0.1, 0);
+          reef3DGroup.add(island);
+          for (let i = 0; i < 10; i++) {
+            const z = (i - 4.5) * 0.35;
+            addCoralCluster(
+              -0.2 + (i % 2) * 0.35,
+              0.22,
+              z,
+              coralColors[i % 4],
+              0.9,
+            );
+          }
+        } else if (typeKey === "penghalang") {
+          const island = new THREE.Mesh(
+            new THREE.ConeGeometry(1.5, 2.2, 24),
+            landMat,
+          );
+          island.position.set(-2.0, 0.1, 0);
+          reef3DGroup.add(island);
+          const ridge = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 1.0, 3.6),
+            landMat,
+          );
+          ridge.position.set(1.25, -0.25, 0);
+          reef3DGroup.add(ridge);
+          for (let i = 0; i < 12; i++) {
+            const z = (i - 5.5) * 0.28;
+            addCoralCluster(
+              1.25 + (i % 2 === 0 ? -0.15 : 0.15),
+              0.35,
+              z,
+              coralColors[i % 4],
+              0.85,
+            );
+          }
+        } else {
+          const ringBase = new THREE.Mesh(
+            new THREE.TorusGeometry(1.75, 0.35, 12, 32),
+            landMat,
+          );
+          ringBase.rotation.x = Math.PI / 2;
+          ringBase.position.y = -0.15;
+          reef3DGroup.add(ringBase);
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            addCoralCluster(
+              Math.cos(a) * 1.75,
+              0.22,
+              Math.sin(a) * 1.75,
+              coralColors[i % 4],
+              0.85,
+            );
+          }
+        }
+      }
+
+      window.showReefType = function (typeKey, btnElement) {
+        const data = reefTypesData[typeKey];
+        if (!data) return;
+        document
+          .querySelectorAll(".reef-tab-btn")
+          .forEach((btn) => btn.classList.remove("active"));
+        if (btnElement) btnElement.classList.add("active");
+        initReef3D();
+        buildReefModel3D(typeKey);
+        document.getElementById("reef-type-info").innerHTML =
+          `<h3>${data.title}</h3><span class="reef-type-latin">${data.latin}</span><p>${data.desc}</p><div class="reef-meta-list"><div class="reef-meta-item"><span>Jarak / Lokasi</span><strong>${data.jarak}</strong></div><div class="reef-meta-item"><span>Contoh Terkenal</span><strong>${data.contoh}</strong></div></div>`;
+      };
+      showReefType("tepi", document.querySelector(".reef-tab-btn"));
+
+      // ===== 7. 5 BENTUK KARANG 3D INTERAKTIF (GLB + FALLBACK) =====
+      const coralGLTFLoader = new GLTFLoader();
+      coralGLTFLoader.setMeshoptDecoder(MeshoptDecoder);
+
+      // Sesuaikan nama file .glb di ./assets/models/ jika berbeda
+      const coralModelFiles = {
+        branching: "acropora_formosa.glb",
+        massive: "karang_masif.glb",
+        table: "acropora_hyacinthus.glb",
+        foliose: "karang_daun.glb",
+        mushroom: "karang_jamur.glb",
+      };
+
+      function buildCoralFallback(type) {
+        const g = new THREE.Group();
+        if (type === "branching") {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            roughness: 0.55,
+          });
+          const addB = (x, y, z, rx, rz, h, r) => {
+            const m = new THREE.Mesh(
+              new THREE.CylinderGeometry(r * 0.6, r, h, 8),
+              mat,
+            );
+            m.position.set(x, y, z);
+            m.rotation.set(rx, 0, rz);
+            g.add(m);
+          };
+          addB(0, -0.3, 0, 0, 0, 1.2, 0.12);
+          addB(-0.35, 0.35, 0.05, 0.1, 0.55, 0.9, 0.09);
+          addB(0.35, 0.3, -0.05, -0.1, -0.5, 0.95, 0.09);
+          addB(-0.6, 0.85, 0.1, 0.2, 0.9, 0.6, 0.06);
+          addB(0.05, 0.85, 0.18, 0.4, -0.15, 0.65, 0.06);
+          addB(0.6, 0.8, -0.15, -0.25, -0.85, 0.55, 0.06);
+          g.position.y = -0.15;
+        } else if (type === "massive") {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0x2dd4bf,
+            roughness: 0.75,
+          });
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(
+              0.95,
+              24,
+              16,
+              0,
+              Math.PI * 2,
+              0,
+              Math.PI * 0.65,
+            ),
+            mat,
+          );
+          dome.position.y = -0.35;
+          const b1 = new THREE.Mesh(
+            new THREE.SphereGeometry(0.35, 16, 12),
+            mat,
+          );
+          b1.position.set(0.35, 0.15, 0.45);
+          const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat);
+          b2.position.set(-0.4, 0.25, -0.3);
+          g.add(dome, b1, b2);
+        } else if (type === "table") {
+          const stem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.22, 0.95, 12),
+            new THREE.MeshStandardMaterial({
+              color: 0xca8a04,
+              roughness: 0.65,
+            }),
+          );
+          stem.position.y = -0.45;
+          const plate = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.15, 0.85, 0.16, 28),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 }),
+          );
+          plate.position.y = 0.12;
+          g.add(stem, plate);
+        } else if (type === "foliose") {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0xf472b6,
+            roughness: 0.5,
+            side: THREE.DoubleSide,
+          });
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const p = new THREE.Mesh(
+              new THREE.CylinderGeometry(
+                0.75,
+                0.35,
+                0.08,
+                16,
+                1,
+                true,
+                0,
+                Math.PI * 0.85,
+              ),
+              mat,
+            );
+            p.position.set(
+              Math.cos(a) * 0.25,
+              (i % 2) * 0.18 - 0.15,
+              Math.sin(a) * 0.25,
+            );
+            p.rotation.set(0.35, a, 0.2);
+            g.add(p);
+          }
+        } else if (type === "mushroom") {
+          const disc = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.05, 0.9, 0.2, 28),
+            new THREE.MeshStandardMaterial({
+              color: 0xa78bfa,
+              roughness: 0.55,
+            }),
+          );
+          disc.position.y = -0.1;
+          g.add(disc);
+          const rMat = new THREE.MeshStandardMaterial({
+            color: 0xddd6fe,
+            roughness: 0.4,
+          });
+          for (let i = 0; i < 12; i++) {
+            const r = new THREE.Mesh(
+              new THREE.BoxGeometry(0.05, 0.08, 0.85),
+              rMat,
+            );
+            r.position.y = 0.02;
+            r.rotation.y = (i / 12) * Math.PI * 2;
+            r.position.x = Math.sin(r.rotation.y) * 0.45;
+            r.position.z = Math.cos(r.rotation.y) * 0.45;
+            g.add(r);
+          }
+        }
+        return g;
+      }
+
+      function initCoral3DCards() {
+        document.querySelectorAll(".coral-3d").forEach((el) => {
+          const type = el.dataset.coral;
+          const width = el.clientWidth || 200;
+          const height = el.clientHeight || 128;
+
+          const cScene = new THREE.Scene();
+          const cCam = new THREE.PerspectiveCamera(
+            40,
+            width / height,
+            0.1,
+            100,
+          );
+          cCam.position.set(0, 1.4, 4.2);
+          cCam.lookAt(0, 0.2, 0);
+
+          const cRend = new THREE.WebGLRenderer({
+            alpha: true,
+            antialias: true,
+          });
+          cRend.setSize(width, height);
+          cRend.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+          el.innerHTML = "";
+          el.appendChild(cRend.domElement);
+
+          cScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+          const dl = new THREE.DirectionalLight(0xffffff, 1.3);
+          dl.position.set(3, 5, 4);
+          cScene.add(dl);
+
+          const group = new THREE.Group();
+          const fallback = buildCoralFallback(type);
+          group.add(fallback);
+          cScene.add(group);
+
+          const filename = coralModelFiles[type];
+          if (filename) {
+            coralGLTFLoader.load(
+              `./assets/models/${filename}`,
+              (gltf) => {
+                const model = gltf.scene;
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                const s = 2.1 / maxDim;
+                model.scale.setScalar(s);
+
+                box.setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.sub(center);
+
+                // Sembunyikan bentuk cadangan & tampilkan model .glb asli
+                fallback.visible = false;
+                group.add(model);
+              },
+              undefined,
+              () => {
+                // Jika file .glb belum ada, bentuk cadangan tetap tampil
+              },
+            );
+          }
+
+          let drag = false,
+            px = 0,
+            py = 0;
+          cRend.domElement.addEventListener("pointerdown", (e) => {
+            drag = true;
+            px = e.clientX;
+            py = e.clientY;
+          });
+          window.addEventListener("pointermove", (e) => {
+            if (!drag) return;
+            group.rotation.y += (e.clientX - px) * 0.012;
+            group.rotation.x += (e.clientY - py) * 0.01;
+            px = e.clientX;
+            py = e.clientY;
+          });
+          window.addEventListener("pointerup", () => {
+            drag = false;
+          });
+          (function anim() {
+            requestAnimationFrame(anim);
+            if (!drag) group.rotation.y += 0.008;
+            cRend.render(cScene, cCam);
+          })();
+        });
+      }
+      initCoral3DCards();
+      // ===== TAHAP 4: MINI-KUIS & INTEGRASI SUPABASE =====
+      const SUPABASE_URL = "https://wvyoxumsgbdqbqefmqrn.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "sb_publishable_Al3PBrfDtNypVkzmzizsjA_dvBML3qi";
+
+      const supabaseClient =
+        window.supabase && SUPABASE_URL.startsWith("https://")
+          ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+          : null;
+
+      const quizQuestions = [
+        {
+          q: "Warna cahaya matahari apa yang paling cepat diserap saat masuk ke dalam air laut?",
+          options: ["Biru", "Merah", "Hijau", "Ungu"],
+          answer: 1,
+          explain:
+            "Berdasarkan Hukum Beer-Lambert, panjang gelombang merah memiliki penyerapan paling tinggi sehingga hilang paling cepat di kedalaman dangkal.",
+        },
+        {
+          q: "Zona laut manakah yang sama sekali tidak mendapat cahaya matahari dan berada di sekitar 1.000–4.000 meter?",
+          options: ["Epipelagik", "Mesopelagik", "Batipelagik", "Intertidal"],
+          answer: 2,
+          explain:
+            "Zona Batipelagik (Midnight Zone) berada pada kedalaman 1.000–4.000 m dan sepenuhnya gelap, hanya diterangi bioluminesens.",
+        },
+        {
+          q: "Berapa kira-kira penambahan tekanan hidrostatik setiap turun 10 meter ke bawah laut?",
+          options: ["0,1 atm", "1 atm", "5 atm", "10 atm"],
+          answer: 1,
+          explain:
+            "Setiap kedalaman bertambah sekitar 10 meter, tekanan air laut meningkat kurang lebih 1 atmosfer (1 atm).",
+        },
+        {
+          q: "Biota laut manakah yang menjadi produsen utama di dasar rantai makanan samudra?",
+          options: ["Krill", "Fitoplankton", "Paus Biru", "Cumi-Cumi Raksasa"],
+          answer: 1,
+          explain:
+            "Fitoplankton melakukan fotosintesis menggunakan cahaya matahari sehingga menjadi sumber energi utama bagi hampir seluruh ekosistem laut.",
+        },
+        {
+          q: "Bentuk pertumbuhan karang yang melebar datar seperti meja untuk memaksimalkan tangkapan sinar matahari adalah...",
+          options: [
+            "Branching (Bercabang)",
+            "Massive (Masif)",
+            "Tabulate (Meja)",
+            "Mushroom (Jamur)",
+          ],
+          answer: 2,
+          explain:
+            "Karang Meja (Tabulate Coral) tumbuh melebar secara horizontal di atas satu tangkai penyangga agar permukaannya menangkap cahaya secara optimal.",
+        },
+      ];
+
+      let currentPlayer = "";
+      let currentQIndex = 0;
+      let userAnswers = [];
+
+      const startScreen = document.getElementById("quiz-start-screen");
+      const questionScreen = document.getElementById("quiz-question-screen");
+      const resultScreen = document.getElementById("quiz-result-screen");
+      const nameInput = document.getElementById("quiz-player-name");
+      const nameError = document.getElementById("quiz-name-error");
+
+      function renderQuizQuestion() {
+        const item = quizQuestions[currentQIndex];
+        document.getElementById("quiz-progress").textContent =
+          `Soal ${currentQIndex + 1} / ${quizQuestions.length}`;
+        document.getElementById("quiz-player-badge").textContent =
+          currentPlayer;
+        document.getElementById("quiz-question-text").textContent = item.q;
+
+        const optionsWrap = document.getElementById("quiz-options");
+        optionsWrap.innerHTML = item.options
+          .map(
+            (opt, idx) => `
+              <button
+                data-idx="${idx}"
+                class="quiz-opt-btn w-full text-left px-4 py-3 rounded-xl bg-slate-900/70 hover:bg-sky-500/20 border border-white/10 hover:border-sky-400/50 text-slate-100 transition"
+              >
+                <span class="font-bold text-sky-400 mr-2">${String.fromCharCode(65 + idx)}.</span> ${opt}
+              </button>
+            `,
+          )
+          .join("");
+
+        optionsWrap.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            userAnswers[currentQIndex] = Number(btn.dataset.idx);
+            if (currentQIndex < quizQuestions.length - 1) {
+              currentQIndex++;
+              renderQuizQuestion();
+            } else {
+              finishQuiz();
+            }
+          });
+        });
+      }
+
+      async function loadLeaderboard() {
+        const lbEl = document.getElementById("quiz-leaderboard");
+        if (!supabaseClient) {
+          lbEl.innerHTML = `<p class="text-xs text-amber-300">Koneksi Supabase belum siap.</p>`;
+          return;
+        }
+
+        const { data, error } = await supabaseClient
+          .from("quiz_leaderboard")
+          .select("nama, skor, created_at")
+          .order("skor", { ascending: false })
+          .order("created_at", { ascending: true })
+          .limit(5);
+
+        if (error || !data || data.length === 0) {
+          lbEl.innerHTML = `<p class="text-xs text-slate-400">Belum ada skor tersimpan.</p>`;
+          return;
+        }
+
+        lbEl.innerHTML = data
+          .map(
+            (row, i) => `
+              <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/70 border border-white/5">
+                <div class="flex items-center gap-3">
+                  <span class="w-6 text-center font-bold ${i === 0 ? "text-amber-400" : "text-sky-400"}">#${i + 1}</span>
+                  <span class="font-medium text-white">${row.nama}</span>
+                </div>
+                <span class="font-bold text-sky-300">${row.skor} pts</span>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      async function finishQuiz() {
+        questionScreen.classList.add("hidden");
+        resultScreen.classList.remove("hidden");
+
+        let correctCount = 0;
+        const reviewHtml = quizQuestions
+          .map((item, i) => {
+            const picked = userAnswers[i];
+            const isCorrect = picked === item.answer;
+            if (isCorrect) correctCount++;
+
+            return `
+              <div class="p-4 rounded-xl border ${isCorrect ? "bg-emerald-950/35 border-emerald-500/35" : "bg-rose-950/35 border-rose-500/35"}">
+                <p class="text-sm font-semibold text-white">${i + 1}. ${item.q}</p>
+                <p class="text-xs mt-1.5 ${isCorrect ? "text-emerald-300" : "text-rose-300"}">
+                  ${isCorrect ? "✅ Benar!" : `❌ Salah (Jawabanmu: ${item.options[picked]} • Jawaban benar: ${item.options[item.answer]})`}
+                </p>
+                <p class="text-xs text-slate-300 mt-1">${item.explain}</p>
+              </div>
+            `;
+          })
+          .join("");
+
+        const finalScore = correctCount * 20;
+        document.getElementById("res-player-name").textContent = currentPlayer;
+        document.getElementById("res-score").textContent = finalScore;
+        document.getElementById("quiz-review-list").innerHTML = reviewHtml;
+
+        const saveStatus = document.getElementById("res-save-status");
+        if (supabaseClient) {
+          const { error } = await supabaseClient
+            .from("quiz_leaderboard")
+            .insert([{ nama: currentPlayer, skor: finalScore }]);
+
+          saveStatus.textContent = error
+            ? "Gagal menyimpan skor ke database."
+            : "Skor berhasil disimpan ke Leaderboard!";
+          saveStatus.className = `text-xs mt-2 ${error ? "text-rose-400" : "text-emerald-400"}`;
+        } else {
+          saveStatus.textContent =
+            "Mode offline: hubungkan Supabase untuk menyimpan skor.";
+          saveStatus.className = "text-xs mt-2 text-amber-300";
+        }
+
+        await loadLeaderboard();
+      }
+
+      document
+        .getElementById("btn-start-quiz")
+        .addEventListener("click", () => {
+          const val = nameInput.value.trim();
+          if (!val) {
+            nameError.classList.remove("hidden");
+            return;
+          }
+          nameError.classList.add("hidden");
+          currentPlayer = val;
+          currentQIndex = 0;
+          userAnswers = [];
+
+          startScreen.classList.add("hidden");
+          resultScreen.classList.add("hidden");
+          questionScreen.classList.remove("hidden");
+          renderQuizQuestion();
+        });
+
+      document
+        .getElementById("btn-retry-quiz")
+        .addEventListener("click", () => {
+          resultScreen.classList.add("hidden");
+          startScreen.classList.remove("hidden");
+          nameInput.value = currentPlayer;
+        });
+
+      // ===== 8. JARING MAKANAN INTERAKTIF + GRAF 3D BERCAHAYA =====
+      const foodWebData = {
+        fitoplankton: {
+          nama: "Fitoplankton",
+          latin: "Skeletonema costatum",
+          peran: "Produsen Utama",
+          zona: "Epipelagik (0–50 m)",
+          desc: "Menangkap sinar matahari untuk fotosintesis dan menjadi fondasi utama rantai makanan samudra.",
+          mangsa: [],
+          pemangsa: ["krill", "terumbu_karang"],
+        },
+        krill: {
+          nama: "Krill",
+          latin: "Euphausia superba",
+          peran: "Konsumen Tingkat I",
+          zona: "Epipelagik – Mesopelagik",
+          desc: "Krustasea kecil yang hidup dalam kawanan raksasa dan menghubungkan energi fitoplankton ke predator laut besar.",
+          mangsa: ["fitoplankton"],
+          pemangsa: ["paus_biru", "cumi_raksasa", "pari_manta"],
+        },
+        terumbu_karang: {
+          nama: "Terumbu Karang",
+          latin: "Acropora spp.",
+          peran: "Produsen & Habitat",
+          zona: "Epipelagik (0–40 m)",
+          desc: "Bekerja sama dengan alga zooxanthellae dan menyediakan tempat berlindung sekaligus makanan bagi biota pesisir.",
+          mangsa: ["fitoplankton"],
+          pemangsa: ["penyu_hijau", "ikan_badut"],
+        },
+        ikan_badut: {
+          nama: "Ikan Badut",
+          latin: "Amphiprion ocellaris",
+          peran: "Omnivora Kecil",
+          zona: "Epipelagik (0–15 m)",
+          desc: "Hidup bersimbiosis dengan anemon laut serta memakan zooplankton kecil dan sisa alga.",
+          mangsa: ["fitoplankton", "terumbu_karang"],
+          pemangsa: ["hiu_putih"],
+        },
+        penyu_hijau: {
+          nama: "Penyu Hijau",
+          latin: "Chelonia mydas",
+          peran: "Herbivora / Konsumen",
+          zona: "Epipelagik (0–50 m)",
+          desc: "Memakan lamun dan alga di sekitar terumbu karang, menjaga kesehatan padang lamun laut.",
+          mangsa: ["terumbu_karang"],
+          pemangsa: ["hiu_putih", "orca"],
+        },
+        pari_manta: {
+          nama: "Pari Manta Oseanik",
+          latin: "Mobula birostris",
+          peran: "Penyaring (Filter Feeder)",
+          zona: "Epipelagik (0–120 m)",
+          desc: "Berenang dengan mulut terbuka lebar untuk menyaring plankton dan krill dalam jumlah besar.",
+          mangsa: ["fitoplankton", "krill"],
+          pemangsa: ["hiu_putih", "orca"],
+        },
+        paus_biru: {
+          nama: "Paus Biru",
+          latin: "Balaenoptera musculus",
+          peran: "Konsumen Raksasa",
+          zona: "Epipelagik (0–200 m)",
+          desc: "Hewan terbesar di bumi yang mengonsumsi hingga 4 ton krill per hari menggunakan pelat balinnya.",
+          mangsa: ["krill"],
+          pemangsa: ["orca"],
+        },
+        cumi_raksasa: {
+          nama: "Cumi-Cumi Raksasa",
+          latin: "Architeuthis dux",
+          peran: "Predator Laut Dalam",
+          zona: "Mesopelagik – Batipelagik",
+          desc: "Berburu di perairan gelap dengan tentakel panjang dan menjadi mangsa utama paus sperma.",
+          mangsa: ["krill", "ikan_badut"],
+          pemangsa: ["paus_sperma"],
+        },
+        paus_sperma: {
+          nama: "Paus Sperma",
+          latin: "Physeter macrocephalus",
+          peran: "Predator Puncak",
+          zona: "Epipelagik – Batipelagik",
+          desc: "Mampu menyelam lebih dari 2.000 meter untuk berburu cumi-cumi raksasa menggunakan ekolokasi.",
+          mangsa: ["cumi_raksasa"],
+          pemangsa: ["orca"],
+        },
+        hiu_putih: {
+          nama: "Hiu Putih Besar",
+          latin: "Carcharodon carcharias",
+          peran: "Predator Puncak",
+          zona: "Epipelagik – Mesopelagik",
+          desc: "Menjaga keseimbangan populasi mangsa berukuran sedang hingga besar di laut terbuka.",
+          mangsa: ["ikan_badut", "penyu_hijau", "pari_manta"],
+          pemangsa: ["orca"],
+        },
+        orca: {
+          nama: "Orca (Paus Pembunuh)",
+          latin: "Orcinus orca",
+          peran: "Predator Puncak (Apex)",
+          zona: "Epipelagik (0–200 m)",
+          desc: "Berburu secara berkelompok dengan strategi cerdas; hampir tidak memiliki pemangsa alami di samudra.",
+          mangsa: [
+            "paus_biru",
+            "paus_sperma",
+            "hiu_putih",
+            "penyu_hijau",
+            "pari_manta",
+          ],
+          pemangsa: [],
+        },
+      };
+
+      const fw3DPositions = {
+        fitoplankton: [-3.6, -1.6, 0],
+        krill: [-1.8, -0.7, 0.9],
+        terumbu_karang: [-1.8, -1.5, -1.0],
+        ikan_badut: [-0.2, -0.6, -1.4],
+        penyu_hijau: [0.2, 0.2, -0.8],
+        pari_manta: [0.0, 0.3, 1.1],
+        paus_biru: [1.6, 1.1, 1.0],
+        cumi_raksasa: [1.2, -0.9, 1.2],
+        paus_sperma: [2.5, -0.1, 0.8],
+        hiu_putih: [2.2, 0.5, -1.0],
+        orca: [3.6, 1.5, 0.0],
+      };
+
+      const fwNodes3D = {};
+      const fwEdges3D = [];
+
+      function initFoodWeb3D() {
+        const wrap = document.getElementById("foodweb-3d-wrap");
+        if (!wrap) return;
+        const w = wrap.clientWidth || 700;
+        const h = wrap.clientHeight || 300;
+
+        const fwScene = new THREE.Scene();
+        const fwCam = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+        fwCam.position.set(0, 1.8, 9.2);
+
+        const fwRend = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: true,
+        });
+        fwRend.setSize(w, h);
+        fwRend.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        wrap.appendChild(fwRend.domElement);
+
+        const fwControls = new OrbitControls(fwCam, fwRend.domElement);
+        fwControls.enableDamping = true;
+        fwControls.minDistance = 4;
+        fwControls.maxDistance = 16;
+
+        fwScene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const gl = new THREE.PointLight(0x38bdf8, 1.5, 25);
+        gl.position.set(0, 3, 4);
+        fwScene.add(gl);
+
+        const fwLoader = new GLTFLoader();
+        fwLoader.setMeshoptDecoder(MeshoptDecoder);
+
+        const fwModelFiles = {
+          fitoplankton: "fitoplankton.glb",
+          krill: "krill.glb",
+          terumbu_karang: "terumbu_karang.glb",
+          ikan_badut: "ikan_badut.glb",
+          penyu_hijau: "penyu_hijau.glb",
+          pari_manta: "pari_manta.glb",
+          paus_biru: "blue_whale_textured.glb",
+          cumi_raksasa: "cumi_raksasa.glb",
+          paus_sperma: "paus_sperma.glb",
+          hiu_putih: "hiu_putih.glb",
+          orca: "orca.glb",
+        };
+
+        Object.entries(fw3DPositions).forEach(([key, pos]) => {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.45,
+            roughness: 0.25,
+          });
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 24, 24),
+            mat,
+          );
+          mesh.position.set(pos[0], pos[1], pos[2]);
+          fwScene.add(mesh);
+          fwNodes3D[key] = mesh;
+
+          const filename = fwModelFiles[key];
+          if (filename) {
+            fwLoader.load(
+              `./assets/models/${filename}`,
+              (gltf) => {
+                const model = gltf.scene;
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                const s = 0.75 / maxDim;
+                model.scale.setScalar(s);
+
+                box.setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.sub(center);
+
+                mesh.material.visible = false;
+                mesh.add(model);
+              },
+              undefined,
+              () => {},
+            );
+          }
+        });
+
+        Object.entries(foodWebData).forEach(([fromKey, val]) => {
+          val.pemangsa.forEach((toKey) => {
+            if (!fw3DPositions[fromKey] || !fw3DPositions[toKey]) return;
+            const p1 = new THREE.Vector3(...fw3DPositions[fromKey]);
+            const p2 = new THREE.Vector3(...fw3DPositions[toKey]);
+            const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+            const mat = new THREE.LineBasicMaterial({
+              color: 0x334155,
+              transparent: true,
+              opacity: 0.4,
+            });
+            const line = new THREE.Line(geo, mat);
+            fwScene.add(line);
+            fwEdges3D.push({ from: fromKey, to: toKey, line, mat });
+          });
+        });
+
+        window.addEventListener("resize", () => {
+          const nw = wrap.clientWidth || 700;
+          const nh = wrap.clientHeight || 300;
+          fwCam.aspect = nw / nh;
+          fwCam.updateProjectionMatrix();
+          fwRend.setSize(nw, nh);
+        });
+
+        (function animFW() {
+          requestAnimationFrame(animFW);
+          fwControls.update();
+          fwRend.render(fwScene, fwCam);
+        })();
+      }
+
+      window.highlightFoodWeb3D = function (activeKey) {
+        const item = foodWebData[activeKey];
+        if (!item) return;
+
+        Object.entries(fwNodes3D).forEach(([key, mesh]) => {
+          if (key === activeKey) {
+            mesh.material.color.setHex(0x38bdf8);
+            mesh.material.emissive.setHex(0x38bdf8);
+            mesh.material.emissiveIntensity = 1.6;
+            mesh.scale.setScalar(1.45);
+          } else if (item.mangsa.includes(key)) {
+            mesh.material.color.setHex(0x34d399);
+            mesh.material.emissive.setHex(0x10b981);
+            mesh.material.emissiveIntensity = 1.1;
+            mesh.scale.setScalar(1.2);
+          } else if (item.pemangsa.includes(key)) {
+            mesh.material.color.setHex(0xfb7185);
+            mesh.material.emissive.setHex(0xf43f5e);
+            mesh.material.emissiveIntensity = 1.1;
+            mesh.scale.setScalar(1.2);
+          } else {
+            mesh.material.color.setHex(0x475569);
+            mesh.material.emissive.setHex(0x1e293b);
+            mesh.material.emissiveIntensity = 0.2;
+            mesh.scale.setScalar(0.85);
+          }
+        });
+
+        fwEdges3D.forEach((e) => {
+          if (e.to === activeKey) {
+            e.mat.color.setHex(0x34d399);
+            e.mat.opacity = 1;
+          } else if (e.from === activeKey) {
+            e.mat.color.setHex(0xfb7185);
+            e.mat.opacity = 1;
+          } else {
+            e.mat.color.setHex(0x334155);
+            e.mat.opacity = 0.22;
+          }
+        });
+      };
+
+      window.selectFoodWebNode = function (key) {
+        const item = foodWebData[key];
+        if (!item) return;
+        document
+          .querySelectorAll(".fw-pill")
+          .forEach((btn) =>
+            btn.classList.toggle("active", btn.dataset.key === key),
+          );
+        document.getElementById("fw-center-card").innerHTML =
+          `<span class="fw-role-badge">${item.peran}</span><h3>${item.nama}</h3><span class="fw-latin">${item.latin} • ${item.zona}</span><p>${item.desc}</p>`;
+        const preyEl = document.getElementById("fw-prey-list");
+        preyEl.innerHTML =
+          item.mangsa.length === 0
+            ? `<div class="fw-empty">Energi berasal dari <strong>cahaya matahari</strong> (fotosintesis).</div>`
+            : item.mangsa
+                .map(
+                  (mKey) =>
+                    `<button class="fw-node prey-node" onclick="selectFoodWebNode('${mKey}')"><strong>${foodWebData[mKey].nama}</strong><span>${foodWebData[mKey].peran} • Klik untuk telusuri</span></button>`,
+                )
+                .join("");
+        const predEl = document.getElementById("fw-pred-list");
+        predEl.innerHTML =
+          item.pemangsa.length === 0
+            ? `<div class="fw-empty">Berada di puncak rantai makanan (<strong>tanpa pemangsa alami</strong>).</div>`
+            : item.pemangsa
+                .map(
+                  (pKey) =>
+                    `<button class="fw-node pred-node" onclick="selectFoodWebNode('${pKey}')"><strong>${foodWebData[pKey].nama}</strong><span>${foodWebData[pKey].peran} • Klik untuk telusuri</span></button>`,
+                )
+                .join("");
+        window.highlightFoodWeb3D(key);
+      };
+
+      initFoodWeb3D();
+      const fwSelector = document.getElementById("fw-selector");
+      if (fwSelector) {
+        fwSelector.innerHTML = Object.entries(foodWebData)
+          .map(
+            ([key, val]) =>
+              `<button class="fw-pill" data-key="${key}" onclick="selectFoodWebNode('${key}')">${val.nama}</button>`,
+          )
+          .join("");
+        window.selectFoodWebNode("paus_biru");
+      }
+
+      // ===== 9. COLOR ABSORPTION LAB =====
+      const labPicker = document.getElementById("lab-color-picker");
+      const labOrigBox = document.getElementById("lab-orig-box");
+      const labUwBox = document.getElementById("lab-underwater-box");
+      const labUwLabel = document.getElementById("lab-underwater-label");
+      const labDepthSlider = document.getElementById("lab-depth-slider");
+      const labDepthLabel = document.getElementById("lab-depth-label");
+      const labStatusEl = document.getElementById("lab-status");
+
+      function updateColorLabPro() {
+        if (!labDepthSlider || !labPicker) return;
+        const d = Number(labDepthSlider.value);
+        const n = parseInt(labPicker.value.replace("#", ""), 16);
+        const r = (n >> 16) & 255,
+          g = (n >> 8) & 255,
+          b = n & 255;
+        labDepthLabel.textContent = `${d} m`;
+        labOrigBox.style.backgroundColor = labPicker.value;
+        labUwBox.style.backgroundColor = `rgb(${Math.round(r * Math.exp(-d / 8))}, ${Math.round(g * Math.exp(-d / 35))}, ${Math.round(b * Math.exp(-d / 140))})`;
+        labUwLabel.textContent = `Di ${d} m`;
+
+        [
+          { id: "sw-red", vanish: 10 },
+          { id: "sw-orange", vanish: 25 },
+          { id: "sw-yellow", vanish: 45 },
+          { id: "sw-green", vanish: 75 },
+          { id: "sw-blue", vanish: 200 },
+        ].forEach((s) => {
+          const el = document.getElementById(s.id);
+          if (!el) return;
+          const loss = Math.min(1, d / s.vanish);
+          el.style.filter = `grayscale(${loss * 100}%) brightness(${1 - loss * 0.65})`;
+          el.style.opacity = `${1 - loss * 0.45}`;
+        });
+
+        labStatusEl.textContent =
+          d < 5
+            ? "Semua spektrum warna masih terlihat jelas di dekat permukaan."
+            : d < 15
+              ? "Warna merah mulai diserap—objek merah tampak kecokelatan/gelap."
+              : d < 30
+                ? "Merah & oranye telah hilang; kuning mulai meredup."
+                : d < 60
+                  ? "Hanya warna hijau dan biru yang dominan menembus air."
+                  : "Hampir semua warna terserap—tersisa dominasi cahaya biru!";
+      }
+      if (labDepthSlider && labPicker) {
+        labDepthSlider.addEventListener("input", updateColorLabPro);
+        labPicker.addEventListener("input", updateColorLabPro);
+        updateColorLabPro();
+      }
+
+      // ===== 10. DEEP SEA PRESSURE SIMULATOR (3D REALISTIS) =====
+      let currentSimObj = "styrofoam";
+      const simSlider = document.getElementById("sim-depth-slider");
+      const simVerdict = document.getElementById("sim-verdict");
+      const simAtm = document.getElementById("sim-atm");
+      const simBar = document.getElementById("sim-bar");
+      const simStatusShort = document.getElementById("sim-status-short");
+      const simDepthLabel = document.getElementById("sim-depth-label");
+
+      let pStyro, pBottle, pSub, pCracks;
+      function initPressure3D() {
+        const stage = document.getElementById("pressure-3d-stage");
+        if (!stage) return;
+        const width = stage.clientWidth || 500;
+        const height = stage.clientHeight || 224;
+
+        const pScene = new THREE.Scene();
+        const pCamera = new THREE.PerspectiveCamera(
+          40,
+          width / height,
+          0.1,
+          100,
+        );
+        pCamera.position.set(0, 0.8, 4.2);
+        pCamera.lookAt(0, 0, 0);
+
+        const pRenderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: true,
+        });
+        pRenderer.setSize(width, height);
+        pRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        stage.innerHTML = "";
+        stage.appendChild(pRenderer.domElement);
+
+        pScene.add(new THREE.AmbientLight(0x93c5fd, 0.75));
+        const kl = new THREE.DirectionalLight(0xffffff, 1.3);
+        kl.position.set(3, 5, 4);
+        pScene.add(kl);
+        const rl = new THREE.DirectionalLight(0x38bdf8, 0.9);
+        rl.position.set(-3, -2, -3);
+        pScene.add(rl);
+
+        const pGroup = new THREE.Group();
+        pScene.add(pGroup);
+
+        pStyro = new THREE.Group();
+        const styroMat = new THREE.MeshStandardMaterial({
+          color: 0xf8fafc,
+          roughness: 0.95,
+          metalness: 0.02,
+        });
+        const cupBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.68, 0.44, 1.35, 32, 1, true),
+          styroMat,
+        );
+        const cupBase = new THREE.Mesh(
+          new THREE.CircleGeometry(0.44, 32),
+          styroMat,
+        );
+        cupBase.rotation.x = Math.PI / 2;
+        cupBase.position.y = -0.675;
+        const cupRim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.68, 0.055, 16, 40),
+          styroMat,
+        );
+        cupRim.rotation.x = Math.PI / 2;
+        cupRim.position.y = 0.67;
+        const cupInner = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.66, 0.42, 1.34, 32, 1, true),
+          new THREE.MeshStandardMaterial({
+            color: 0xe2e8f0,
+            roughness: 1,
+            side: THREE.BackSide,
+          }),
+        );
+        pStyro.add(cupBody, cupInner, cupBase, cupRim);
+
+        pBottle = new THREE.Group();
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xbae6fd,
+          roughness: 0.08,
+          metalness: 0.1,
+          transmission: 0.75,
+          transparent: true,
+          opacity: 0.82,
+        });
+        const bBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.48, 0.48, 1.2, 28),
+          glassMat,
+        );
+        bBody.position.y = -0.25;
+        const bShoulder = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.48, 0.42, 28),
+          glassMat,
+        );
+        bShoulder.position.y = 0.56;
+        const bNeck = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.18, 0.35, 24),
+          glassMat,
+        );
+        bNeck.position.y = 0.94;
+        const bCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.2, 0.2, 0.14, 24),
+          new THREE.MeshStandardMaterial({
+            color: 0x475569,
+            metalness: 0.75,
+            roughness: 0.3,
+          }),
+        );
+        bCap.position.y = 1.15;
+        pCracks = new THREE.Group();
+        for (let i = 0; i < 7; i++) {
+          const c = new THREE.Mesh(
+            new THREE.BoxGeometry(0.025, 0.65, 0.02),
+            new THREE.MeshBasicMaterial({ color: 0xffffff }),
+          );
+          const a = (i / 7) * Math.PI * 2;
+          c.position.set(
+            Math.sin(a) * 0.49,
+            i % 2 === 0 ? -0.1 : -0.35,
+            Math.cos(a) * 0.49,
+          );
+          c.rotation.set(0.3, a, i % 2 === 0 ? 0.45 : -0.5);
+          pCracks.add(c);
+        }
+        pCracks.visible = false;
+        pBottle.add(bBody, bShoulder, bNeck, bCap, pCracks);
+
+        pSub = new THREE.Group();
+        const hullMat = new THREE.MeshStandardMaterial({
+          color: 0xeab308,
+          metalness: 0.45,
+          roughness: 0.35,
+        });
+        const darkMetal = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          metalness: 0.7,
+          roughness: 0.4,
+        });
+        const hull = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.46, 1.25, 16, 28),
+          hullMat,
+        );
+        hull.rotation.z = Math.PI / 2;
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(0.48, 0.38, 0.32),
+          hullMat,
+        );
+        tower.position.set(0.05, 0.52, 0);
+        const winGlass = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 20, 16),
+          new THREE.MeshPhysicalMaterial({
+            color: 0x38bdf8,
+            roughness: 0.1,
+            metalness: 0.2,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.35,
+          }),
+        );
+        winGlass.position.set(0.92, 0.02, 0);
+        const prop = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.55, 0.12),
+          darkMetal,
+        );
+        prop.position.set(-1.12, 0, 0);
+        const prop2 = prop.clone();
+        prop2.rotation.x = Math.PI / 2;
+        pSub.add(hull, tower, winGlass, prop, prop2);
+
+        pGroup.add(pStyro, pBottle, pSub);
+
+        let dragging = false,
+          px = 0,
+          py = 0;
+        pRenderer.domElement.addEventListener("pointerdown", (e) => {
+          dragging = true;
+          px = e.clientX;
+          py = e.clientY;
+        });
+        window.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          pGroup.rotation.y += (e.clientX - px) * 0.012;
+          pGroup.rotation.x += (e.clientY - py) * 0.008;
+          px = e.clientX;
+          py = e.clientY;
+        });
+        window.addEventListener("pointerup", () => {
+          dragging = false;
+        });
+
+        (function anim() {
+          requestAnimationFrame(anim);
+          if (!dragging) pGroup.rotation.y += 0.007;
+          if (currentSimObj === "sub") {
+            pSub.children[3].rotation.x += 0.12;
+            pSub.children[4].rotation.x += 0.12;
+          }
+          pRenderer.render(pScene, pCamera);
+        })();
+
+        updatePressureSim();
+      }
+
+      window.selectSimObject = function (obj, btn) {
+        currentSimObj = obj;
+        document
+          .querySelectorAll(".sim-obj-btn")
+          .forEach((b) => b.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+        updatePressureSim();
+      };
+
+      function updatePressureSim() {
+        if (!simSlider || !pStyro) return;
+        const d = Number(simSlider.value);
+        const ratio = Math.min(d / 11000, 1);
+        const atm = 1 + d / 10;
+        simDepthLabel.textContent = `${d.toLocaleString("id-ID")} m`;
+        simAtm.textContent = `${atm.toFixed(1)} atm`;
+        simBar.textContent = `${(atm * 1.013).toFixed(1)} bar`;
+
+        pStyro.visible = currentSimObj === "styrofoam";
+        pBottle.visible = currentSimObj === "bottle";
+        pSub.visible = currentSimObj === "sub";
+
+        let verdict = "",
+          shortStatus = "Utuh",
+          color = "#6ee7b7";
+        if (currentSimObj === "styrofoam") {
+          const s = 1 - ratio * 0.65;
+          pStyro.scale.set(s, s * (1 - ratio * 0.15), s);
+          if (d < 1000) verdict = "Cangkir styrofoam masih berukuran normal.";
+          else if (d < 5000) {
+            verdict =
+              "Udara di dalam pori-pori styrofoam mulai tertekan, cangkir menyusut!";
+            shortStatus = "Menyusut";
+            color = "#fde047";
+          } else {
+            verdict =
+              "Cangkir styrofoam menyusut ekstrem akibat tekanan air laut dalam!";
+            shortStatus = "Terkompresi";
+            color = "#fda4af";
+          }
+        } else if (currentSimObj === "bottle") {
+          pCracks.visible = d >= 3000;
+          const shake = d >= 4000 ? ratio * 0.08 : 0;
+          pBottle.position.x = (Math.random() - 0.5) * shake;
+          if (d < 3000) verdict = "Botol kaca masih utuh menahan tekanan.";
+          else if (d < 7000) {
+            verdict = "Retakan mulai muncul pada dinding botol kaca!";
+            shortStatus = "Retak";
+            color = "#fde047";
+          } else {
+            verdict =
+              "Tekanan ekstrem! Botol kaca tidak sanggup menahan dan pecah.";
+            shortStatus = "Implosi";
+            color = "#fda4af";
+          }
+        } else {
+          pSub.scale.set(1 + ratio * 0.08, 1 - ratio * 0.35, 1 - ratio * 0.35);
+          if (d < 4000)
+            verdict = "Lambung kapal selam mini masih aman beroperasi.";
+          else if (d < 8500) {
+            verdict =
+              "Tekanan sangat tinggi, struktur lambung mulai melengkung ke dalam!";
+            shortStatus = "Kritis";
+            color = "#fde047";
+          } else {
+            verdict =
+              "Batas kritis terlampaui! Lambung kapal selam remuk oleh tekanan Palung Mariana.";
+            shortStatus = "Remuk";
+            color = "#fda4af";
+          }
+        }
+
+        simVerdict.textContent = verdict;
+        simStatusShort.textContent = shortStatus;
+        simStatusShort.style.color = color;
+      }
+
+      if (simSlider) simSlider.addEventListener("input", updatePressureSim);
+      initPressure3D();
+
+      // ===== 11. TOMBOL KEMBALI KE ATAS =====
+      const backToTopBtn = document.getElementById("backToTopBtn");
+      window.addEventListener("scroll", () => {
+        if (!backToTopBtn) return;
+        if (window.scrollY > 400) {
+          backToTopBtn.classList.remove(
+            "opacity-0",
+            "pointer-events-none",
+            "translate-y-3",
+          );
+          backToTopBtn.classList.add("opacity-100", "translate-y-0");
+        } else {
+          backToTopBtn.classList.add(
+            "opacity-0",
+            "pointer-events-none",
+            "translate-y-3",
+          );
+          backToTopBtn.classList.remove("opacity-100", "translate-y-0");
+        }
+      });
+      backToTopBtn?.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      // ===== TAHAP 6: UX POLISH (LOADING, BACK TO TOP, QUICK JUMP, AUDIO) =====
+
+      // 1) Loading Screen
+      window.addEventListener("load", () => {
+        const loader = document.getElementById("loading-screen");
+        if (!loader) return;
+        setTimeout(() => {
+          loader.classList.add("opacity-0", "pointer-events-none");
+          setTimeout(() => loader.remove(), 700);
+        }, 450);
+      });
+
+      // 2) Tombol Back to Top (muncul setelah scroll > 400px)
+      const btnTop = document.getElementById("btn-back-to-top");
+      if (btnTop) {
+        window.addEventListener("scroll", () => {
+          const show = window.scrollY > 400;
+          btnTop.classList.toggle("opacity-0", !show);
+          btnTop.classList.toggle("pointer-events-none", !show);
+          btnTop.classList.toggle("translate-y-3", !show);
+        });
+
+        btnTop.addEventListener("click", () => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+
+      // 3) Quick Jump Sidebar (sorot titik sesuai posisi scroll)
+      const qjDots = document.querySelectorAll(".qj-dot");
+      const qjSections = Array.from(qjDots)
+        .map((dot) => ({
+          dot,
+          el: document.querySelector(dot.getAttribute("href")),
+        }))
+        .filter((item) => item.el);
+
+      if (qjSections.length > 0) {
+        window.addEventListener("scroll", () => {
+          const pos = window.scrollY + window.innerHeight * 0.35;
+          let activeItem = qjSections[0];
+          for (const item of qjSections) {
+            if (item.el.offsetTop <= pos) activeItem = item;
+          }
+          qjDots.forEach((d) => {
+            d.classList.remove("bg-sky-400", "scale-125");
+            d.classList.add("bg-slate-500");
+          });
+          activeItem.dot.classList.remove("bg-slate-500");
+          activeItem.dot.classList.add("bg-sky-400", "scale-125");
+        });
+      }
+
+      // 4) Audio Dinamis Laut Dalam (Web Audio API, tanpa file .mp3)
+      let audioCtx = null;
+      let oceanGain = null;
+      let oceanFilter = null;
+      let audioOn = false;
+
+      const btnAudio = document.getElementById("btn-audio-toggle");
+      const audioIcon = document.getElementById("audio-icon");
+      const audioLabel = document.getElementById("audio-label");
+
+      function updateOceanSoundByDepth() {
+        if (!audioOn || !oceanFilter || !oceanGain || !audioCtx) return;
+        const maxScroll = Math.max(
+          document.documentElement.scrollHeight - window.innerHeight,
+          1,
+        );
+        const ratio = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+
+        // Permukaan: suara ombak lebih terang (650 Hz) -> Laut dalam: lebih redam & dalam (140 Hz)
+        const targetFreq = 650 - ratio * 510;
+        const targetVol = 0.08 + ratio * 0.06;
+        oceanFilter.frequency.setTargetAtTime(
+          targetFreq,
+          audioCtx.currentTime,
+          0.2,
+        );
+        oceanGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.2);
+      }
+
+      if (btnAudio) {
+        btnAudio.addEventListener("click", () => {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const bufferSize = audioCtx.sampleRate * 2;
+            const noiseBuffer = audioCtx.createBuffer(
+              1,
+              bufferSize,
+              audioCtx.sampleRate,
+            );
+            const data = noiseBuffer.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < bufferSize; i++) {
+              const white = Math.random() * 2 - 1;
+              data[i] = (lastOut + 0.02 * white) / 1.02;
+              lastOut = data[i];
+              data[i] *= 3.5;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            noise.loop = true;
+
+            oceanFilter = audioCtx.createBiquadFilter();
+            oceanFilter.type = "lowpass";
+            oceanFilter.frequency.value = 600;
+
+            oceanGain = audioCtx.createGain();
+            oceanGain.gain.value = 0.0;
+
+            noise.connect(oceanFilter);
+            oceanFilter.connect(oceanGain);
+            oceanGain.connect(audioCtx.destination);
+            noise.start();
+          }
+
+          audioOn = !audioOn;
+          if (audioOn) {
+            audioCtx.resume();
+            updateOceanSoundByDepth();
+            audioIcon.textContent = "🔊";
+            audioLabel.textContent = "Suara Laut: On";
+          } else {
+            oceanGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
+            audioIcon.textContent = "🔇";
+            audioLabel.textContent = "Suara Laut: Off";
+          }
+        });
+
+        window.addEventListener("scroll", updateOceanSoundByDepth);
+      }
+    </script>
+  </body>
+</html>
