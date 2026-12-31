@@ -832,6 +832,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
   <body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+    <!-- Canvas Scroll-Driven 3D (Khusus Desktop) -->
+    <div
+      id="desktop-dive-bg"
+      class="hidden lg:block fixed inset-0 pointer-events-none z-0"
+    ></div>
     <!-- ===== LOADING SCREEN ===== -->
     <div
       id="loading-screen"
@@ -4379,6 +4384,120 @@
 
         window.addEventListener("scroll", updateOceanSoundByDepth);
       }
+      // ===== SCROLL-DRIVEN 3D CAMERA (KHUSUS DESKTOP) =====
+      (function initDesktopDiveScroll() {
+        // Hanya aktif di layar Desktop (>= 1024px) agar HP tetap ringan
+        if (window.innerWidth < 1024) return;
+
+        const container = document.getElementById("desktop-dive-bg");
+        if (!container) return;
+
+        const diveScene = new THREE.Scene();
+        const fogColor = new THREE.Color(0x032b4d);
+        diveScene.fog = new THREE.FogExp2(fogColor.getHex(), 0.032);
+
+        const diveCam = new THREE.PerspectiveCamera(
+          60,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          80,
+        );
+        diveCam.position.set(0, 0, 12);
+
+        const diveRend = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: true,
+        });
+        diveRend.setSize(window.innerWidth, window.innerHeight);
+        diveRend.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        container.appendChild(diveRend.domElement);
+
+        // Pencahayaan dasar
+        const ambLight = new THREE.AmbientLight(0x88ccff, 0.9);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(0, 15, 10);
+        diveScene.add(ambLight, dirLight);
+
+        // Partikel gelembung / marine snow sepanjang jalur turun (y = 10 sampai y = -70)
+        const particleCount = 650;
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+          pPos[i * 3] = (Math.random() - 0.5) * 35; // X
+          pPos[i * 3 + 1] = 10 - Math.random() * 80; // Y (atas ke palung)
+          pPos[i * 3 + 2] = (Math.random() - 0.5) * 25; // Z
+        }
+        pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+        const pMat = new THREE.PointsMaterial({
+          color: 0xa5e8ff,
+          size: 0.14,
+          transparent: true,
+          opacity: 0.65,
+        });
+        const particles = new THREE.Points(pGeo, pMat);
+        diveScene.add(particles);
+
+        // Gradasi warna air dari permukaan (terang) ke palung (gelap)
+        const surfaceColor = new THREE.Color(0x033963);
+        const twilightColor = new THREE.Color(0x02172e);
+        const abyssColor = new THREE.Color(0x01060e);
+
+        let targetY = 0;
+        let scrollProgress = 0;
+
+        window.addEventListener(
+          "scroll",
+          () => {
+            const maxScroll =
+              document.documentElement.scrollHeight - window.innerHeight;
+            scrollProgress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+            // Kamera turun dari y = 0 ke y = -55 mengikuti scroll
+            targetY = -scrollProgress * 55;
+          },
+          { passive: true },
+        );
+
+        window.addEventListener("resize", () => {
+          if (window.innerWidth < 1024) return;
+          diveCam.aspect = window.innerWidth / window.innerHeight;
+          diveCam.updateProjectionMatrix();
+          diveRend.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        (function animateDive() {
+          requestAnimationFrame(animateDive);
+          const t = clock.getElapsedTime();
+
+          // Gerakan kamera halus (lerp) saat di-scroll
+          diveCam.position.y += (targetY - diveCam.position.y) * 0.06;
+          // Sedikit efek melayang kiri-kanan biar terasa di dalam air
+          diveCam.position.x = Math.sin(t * 0.4) * 0.35;
+          diveCam.lookAt(0, diveCam.position.y - 1.5, 0);
+
+          // Partikel naik pelan seperti gelembung / salju laut
+          particles.rotation.y = t * 0.015;
+
+          // Ubah warna kabut sesuai kedalaman scroll
+          if (scrollProgress < 0.5) {
+            fogColor.lerpColors(
+              surfaceColor,
+              twilightColor,
+              scrollProgress * 2,
+            );
+          } else {
+            fogColor.lerpColors(
+              twilightColor,
+              abyssColor,
+              (scrollProgress - 0.5) * 2,
+            );
+          }
+          diveScene.fog.color.copy(fogColor);
+          ambLight.intensity = Math.max(0.25, 0.9 - scrollProgress * 0.65);
+
+          diveRend.render(diveScene, diveCam);
+        })();
+      })();
     </script>
   </body>
 </html>
