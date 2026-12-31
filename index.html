@@ -3279,9 +3279,10 @@
           cCam.position.set(0, 1.4, 4.2);
           cCam.lookAt(0, 0.2, 0);
 
-          const cRend = new THREE.Acropora_formosa({
+          const cRend = new THREE.WebGLRenderer({
             alpha: true,
-            antialias: true,
+            antialias: window.innerWidth >= 768,
+            powerPreference: "high-performance",
           });
           cRend.setSize(width, height);
           cRend.setPixelRatio(Math.min(window.devicePixelRatio, 2));
