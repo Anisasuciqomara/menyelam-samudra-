@@ -3264,6 +3264,7 @@
       }
 
       function initCoral3DCards() {
+        if (window.innerWidth < 768) return;
         document.querySelectorAll(".coral-3d").forEach((el) => {
           const type = el.dataset.coral;
           const width = el.clientWidth || 200;
@@ -3282,7 +3283,6 @@
           const cRend = new THREE.WebGLRenderer({
             alpha: true,
             antialias: window.innerWidth >= 768,
-            powerPreference: "high-performance",
           });
           cRend.setSize(width, height);
           cRend.setPixelRatio(Math.min(window.devicePixelRatio, 2));
